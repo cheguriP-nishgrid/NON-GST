@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="org.nishgrid.clienterp.controller.HsnSummaryController">
+    <top>
+        <Label text="HSN Summary (Monthly)"
+               style="-fx-font-size: 18px; -fx-font-weight: bold;"
+               BorderPane.alignment="CENTER"/>
+    </top>
+
+    <center>
+        <VBox spacing="10">
+            <padding>
+                <Insets top="15" right="15" bottom="15" left="15"/>
+            </padding>
+
+            <TableView fx:id="hsnTable" prefHeight="400">
+                <columns>
+                    <TableColumn fx:id="hsnCodeCol" text="HSN Code" prefWidth="100"/>
+                    <TableColumn fx:id="totalQtyCol" text="Total Quantity" prefWidth="150"/>
+                    <TableColumn fx:id="taxableValueCol" text="Taxable Value" prefWidth="150"/>
+                    <TableColumn fx:id="gstAmountCol" text="GST Amount" prefWidth="150"/>
+                    <TableColumn fx:id="monthCol" text="Month" prefWidth="120"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </center>
+</BorderPane>

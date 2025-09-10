@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.collections.FXCollections?>
+<?import java.lang.String?>
+
+<ScrollPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.nishgrid.clienterp.controller.RegistrationController"
+            fitToWidth="true" fitToHeight="true">
+
+    <content>
+        <VBox spacing="20">
+            <padding>
+                <Insets top="20" right="20" bottom="20" left="20"/>
+            </padding>
+
+            <TitledPane text="Customer Information" expanded="true">
+                <GridPane hgap="10" vgap="10">
+                    <padding>
+                        <Insets top="10" right="10" bottom="10" left="10"/>
+                    </padding>
+                    <Label text="Customer ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="customerIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Name:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="customerNameField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label text="Mobile:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <TextField fx:id="customerMobileField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label text="Email:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <TextField fx:id="customerEmailField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <Label text="Address:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="customerAddressField" prefRowCount="3" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    <Label text="GSTIN:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <TextField fx:id="customerGstinField" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    <Label text="Created At:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="customerCreatedAtPicker" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                </GridPane>
+            </TitledPane>
+
+            <TitledPane text="Sales Invoice" expanded="true">
+                <GridPane hgap="10" vgap="10">
+                    <padding>
+                        <Insets top="10" right="10" bottom="10" left="10"/>
+                    </padding>
+                    <Label text="Invoice ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="invoiceIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Invoice No:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="invoiceNoField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label text="Invoice Date:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="invoiceDatePicker" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label text="Sales Type:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="salesTypeBox" prefWidth="150.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Cash"/>
+                                <String fx:value="Credit"/>
+                                <String fx:value="EMI"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+                    <Label text="Payment Mode:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="paymentModeBox" prefWidth="150.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Cash"/>
+                                <String fx:value="UPI"/>
+                                <String fx:value="Card"/>
+                                <String fx:value="Bank Transfer"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+                    <Label text="Total Amount:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <TextField fx:id="totalAmountField" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    <Label text="Discount:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                    <TextField fx:id="discountField" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                    <Label text="GST %:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                    <TextField fx:id="gstPercentField" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+                    <Label text="GST Amount:" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                    <TextField fx:id="gstAmountField" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+                    <Label text="CGST:" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
+                    <TextField fx:id="cgstField" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+                    <Label text="SGST:" GridPane.rowIndex="10" GridPane.columnIndex="0"/>
+                    <TextField fx:id="sgstField" GridPane.rowIndex="10" GridPane.columnIndex="1"/>
+                    <Label text="Net Amount:" GridPane.rowIndex="11" GridPane.columnIndex="0"/>
+                    <TextField fx:id="netAmountField" GridPane.rowIndex="11" GridPane.columnIndex="1"/>
+                    <Label text="Status:" GridPane.rowIndex="12" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="statusBox" prefWidth="150.0" GridPane.rowIndex="12" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="Completed"/>
+                                <String fx:value="Returned"/>
+                                <String fx:value="Pending"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+                    <Label text="Remarks:" GridPane.rowIndex="13" GridPane.columnIndex="0"/>
+                    <TextArea fx:id="remarksField" prefRowCount="3" GridPane.rowIndex="13" GridPane.columnIndex="1"/>
+                    <Label text="Created By:" GridPane.rowIndex="14" GridPane.columnIndex="0"/>
+                    <TextField fx:id="createdByField" GridPane.rowIndex="14" GridPane.columnIndex="1"/>
+                    <Label text="Created At:" GridPane.rowIndex="15" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="createdAtPicker" GridPane.rowIndex="15" GridPane.columnIndex="1"/>
+                </GridPane>
+            </TitledPane>
+
+            <TitledPane text="Sales Item" expanded="true">
+                <content>
+                    <BorderPane>
+                        <left>
+                            <VBox spacing="10" prefWidth="350.0">
+                                <padding>
+                                    <Insets right="20"/>
+                                </padding>
+                                <GridPane hgap="10" vgap="8">
+                                    <Label text="Item Name:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="itemNameField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                                    <Label text="HSN Code:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="hsnCodeField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                    <Label text="Purity:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="purityField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                                    <Label text="Gross Weight:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="grossWeightField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                                    <Label text="Net Weight:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="netWeightField" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                                    <Label text="Wastage %:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="wastagePercentField" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                                    <Label text="Rate/Gram:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="ratePerGramField" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                                    <Label text="Making Charge:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="makingChargeField" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+                                    <Label text="Total Price:" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="totalPriceField" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+                                    <Label text="Tax Amount:" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
+                                    <TextField fx:id="taxAmountField" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+                                </GridPane>
+                                <Button text="Add Item to Invoice" onAction="#handleAddItem" maxWidth="Infinity"/>
+                                <Button text="Delete Selected Item" onAction="#handleDeleteItem" maxWidth="Infinity"/>
+                            </VBox>
+                        </left>
+
+                        <center>
+                            <!-- Wrap table in a ScrollPane for better view -->
+                            <ScrollPane fitToHeight="true" fitToWidth="false">
+                                <VBox VBox.vgrow="ALWAYS">
+                                    <TableView fx:id="salesItemTableView" editable="true">
+                                        <columns>
+                                            <TableColumn fx:id="itemNameColumn" prefWidth="150" text="Item Name"/>
+                                            <TableColumn fx:id="hsnCodeColumn" prefWidth="100" text="HSN Code"/>
+                                            <TableColumn fx:id="purityColumn" prefWidth="80" text="Purity"/>
+                                            <TableColumn fx:id="grossWeightColumn" prefWidth="100" text="Gross Wt"/>
+                                            <TableColumn fx:id="netWeightColumn" prefWidth="100" text="Net Wt"/>
+                                            <TableColumn fx:id="wastagePercentColumn" prefWidth="100" text="Wastage %"/>
+                                            <TableColumn fx:id="ratePerGramColumn" prefWidth="100" text="Rate/Gram"/>
+                                            <TableColumn fx:id="makingChargeColumn" prefWidth="120" text="Making Charge"/>
+                                            <TableColumn fx:id="totalPriceColumn" prefWidth="120" text="Total Price"/>
+                                            <TableColumn fx:id="taxAmountColumn" prefWidth="100" text="Tax Amt"/>
+                                        </columns>
+                                        <columnResizePolicy>
+                                            <TableView fx:constant="UNCONSTRAINED_RESIZE_POLICY"/>
+                                        </columnResizePolicy>
+                                    </TableView>
+                                </VBox>
+                            </ScrollPane>
+                        </center>
+                    </BorderPane>
+                </content>
+            </TitledPane>
+
+
+            <TitledPane text="Payments Received" expanded="true">
+                <GridPane hgap="10" vgap="10">
+                    <padding>
+                        <Insets top="10" right="10" bottom="10" left="10"/>
+                    </padding>
+                    <Label text="Payment ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                    <TextField fx:id="paymentIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                    <Label text="Invoice ID:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                    <TextField fx:id="paymentInvoiceIdField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                    <Label text="Payment Date:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                    <DatePicker fx:id="paymentDatePicker" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    <Label text="Amount:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                    <TextField fx:id="paymentAmountField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                    <Label text="Mode:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                    <ComboBox fx:id="paymentModeBoxPayment" prefWidth="150.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
+                        <items>
+                            <FXCollections fx:factory="observableArrayList">
+                                <String fx:value="UPI"/>
+                                <String fx:value="Cash"/>
+                                <String fx:value="Bank"/>
+                                <String fx:value="Card"/>
+                            </FXCollections>
+                        </items>
+                    </ComboBox>
+                    <Label text="Reference No:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                    <TextField fx:id="referenceNoField" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                    <Label text="Received By:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+                    <TextField fx:id="receivedByField" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+                </GridPane>
+            </TitledPane>
+
+            <Button text="Submit" onAction="#handleSubmit" maxWidth="Infinity" style="-fx-font-size: 14px; -fx-font-weight: bold;"/>
+        </VBox>
+    </content>
+</ScrollPane>

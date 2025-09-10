@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.nishgrid.clienterp.controller.InvoicesController"
+            prefWidth="1000" prefHeight="600">
+
+    <top>
+        <HBox spacing="10">
+            <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+            <Label text="Search:"/>
+            <TextField fx:id="searchField" promptText="Invoice No or Customer"/>
+            <Button text="Search" onAction="#handleSearch"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TableView fx:id="invoiceTable">
+            <columns>
+                <TableColumn fx:id="invoiceNoCol" text="Invoice No" prefWidth="100"/>
+                <TableColumn fx:id="customerCol" text="Customer" prefWidth="150"/>
+                <TableColumn fx:id="dateCol" text="Date" prefWidth="100"/>
+                <TableColumn fx:id="salesTypeCol" text="Sales Type" prefWidth="100"/>
+                <TableColumn fx:id="paymentModeCol" text="Payment Mode" prefWidth="120"/>
+                <TableColumn fx:id="amountCol" text="Total Amount" prefWidth="120"/>
+                <TableColumn fx:id="netAmountCol" text="Net Amount" prefWidth="120"/>
+                <TableColumn fx:id="statusCol" text="Status" prefWidth="100"/>
+                <TableColumn fx:id="actionCol" text="Actions" prefWidth="250"/>
+            </columns>
+
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+
+        </TableView>
+    </center>
+</BorderPane>
