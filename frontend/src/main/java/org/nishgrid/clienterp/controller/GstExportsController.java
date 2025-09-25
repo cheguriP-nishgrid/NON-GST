@@ -11,7 +11,7 @@ import javafx.stage.FileChooser;
 import javafx.util.Callback;
 import org.nishgrid.clienterp.dto.GstExportDTO;
 import org.nishgrid.clienterp.model.GstExport;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.File;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,7 +34,7 @@ public class GstExportsController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_BASE_URL = "http://localhost:8080/api/gst/exports";
+    private final String API_BASE_URL = ApiService.getBaseUrl()+"/gst/exports";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @FXML

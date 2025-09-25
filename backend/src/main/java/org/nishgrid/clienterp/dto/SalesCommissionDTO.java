@@ -1,12 +1,26 @@
 package org.nishgrid.clienterp.dto;
 
+import jakarta.validation.constraints.*;
+
 public class SalesCommissionDTO {
     private Long commissionId;
+
+    @NotNull(message = "Employee ID cannot be null")
     private Integer employeeId;
+
     private String employeeName;
+
+    @NotNull(message = "Invoice ID cannot be null")
     private Long invoiceId;
+
     private String invoiceNo;
+
+    @NotBlank(message = "Commission Rate is required")
+    @Pattern(regexp = "^(\\d+(\\.\\d+)?%?|\\d+(\\.\\d+)?)$", message = "Invalid rate format. E.g., '5%' or '1000'")
     private String commissionRate;
+
+    @NotNull(message = "Amount cannot be null")
+    @Positive(message = "Amount must be positive")
     private Double amountTotal;
 
     public Long getCommissionId() {

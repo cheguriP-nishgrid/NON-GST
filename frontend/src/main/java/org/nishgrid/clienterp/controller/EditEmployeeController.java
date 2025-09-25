@@ -7,7 +7,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.EmployeeFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -72,7 +72,7 @@ public class EditEmployeeController {
             employee.setFingerPrint(fingerPrintField.getText());
 
             // Setup HTTP PUT request
-            URL url = new URL("http://localhost:8080/api/employees/" + employee.getEmployeeId());
+            URL url = new URL(ApiService.getBaseUrl()+"/employees/" + employee.getEmployeeId());
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("PUT");
             conn.setRequestProperty("Content-Type", "application/json");

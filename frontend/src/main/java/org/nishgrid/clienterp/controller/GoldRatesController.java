@@ -12,7 +12,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import org.nishgrid.clienterp.dto.GoldRateDTO;
 import org.nishgrid.clienterp.model.GoldRate; // Your JavaFX Model
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -40,7 +40,7 @@ public class GoldRatesController {
     // --- Class members ---
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_URL = "http://localhost:8080/api/gold-rates/latest";
+    private final String API_URL = ApiService.getBaseUrl()+"/gold-rates/latest";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @FXML

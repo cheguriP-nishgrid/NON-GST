@@ -13,14 +13,14 @@ public class Customer {
     private Long customerId;
 
     private String name;
+    @Column(unique = true, nullable = false)
     private String mobile;
+
     private String email;
     private String address;
     private String gstin;
     private LocalDate createdAt;
-
     private String state;
-
 
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
@@ -36,8 +36,6 @@ public class Customer {
     public void setGstin(String gstin) { this.gstin = gstin; }
     public LocalDate getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDate createdAt) { this.createdAt = createdAt; }
-
-    // --- ADD GETTER AND SETTER FOR STATE ---
     public String getState() { return state; }
     public void setState(String state) { this.state = state; }
 

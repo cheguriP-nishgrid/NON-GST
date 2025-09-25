@@ -1,4 +1,4 @@
-package org.nishgrid.clienterp.controller.api; // Use a different package than your JavaFX controller
+package org.nishgrid.clienterp.controller; // Use a different package than your JavaFX controller
 
 import org.nishgrid.clienterp.dto.ReturnRequestDTO;
 import org.nishgrid.clienterp.model.SalesReturn;

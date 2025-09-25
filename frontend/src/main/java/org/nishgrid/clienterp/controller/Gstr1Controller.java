@@ -9,7 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.nishgrid.clienterp.dto.Gstr1ItemDTO;
 import org.nishgrid.clienterp.model.Gstr1Item;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,7 +27,7 @@ public class Gstr1Controller {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_URL = "http://localhost:8080/api/gst/gstr1-items";
+    private final String API_URL = ApiService.getBaseUrl()+"/gst/gstr1-items";
 
     @FXML
     public void initialize() {

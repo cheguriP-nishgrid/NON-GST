@@ -9,7 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.nishgrid.clienterp.dto.Gstr3bSummaryDTO;
 import org.nishgrid.clienterp.model.Gstr3bSummary;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -29,7 +29,7 @@ public class Gstr3bController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_URL = "http://localhost:8080/api/gst/gstr3b-summaries";
+    private final String API_URL = ApiService.getBaseUrl()+"/gst/gstr3b-summaries";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @FXML

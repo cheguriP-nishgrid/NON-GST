@@ -16,7 +16,7 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.Salary;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -59,7 +59,7 @@ public class SalaryTabController {
 
     private void fetchSalaryData() {
         try {
-            URL url = new URL("http://localhost:8080/api/salary");
+            URL url = new URL(ApiService.getBaseUrl()+"/salary");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 

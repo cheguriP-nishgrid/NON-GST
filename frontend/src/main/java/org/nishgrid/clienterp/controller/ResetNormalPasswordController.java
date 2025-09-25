@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -42,7 +42,7 @@ public class ResetNormalPasswordController {
         payload.put("newPassword", newPass);
 
         try {
-            URL url = new URL("http://localhost:8080/api/reset-password/normal");
+            URL url = new URL(ApiService.getBaseUrl()+"/reset-password/normal");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");

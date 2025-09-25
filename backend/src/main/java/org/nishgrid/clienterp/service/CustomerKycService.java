@@ -1,71 +1,55 @@
 package org.nishgrid.clienterp.service;
 
-import jakarta.persistence.EntityNotFoundException;
-import org.nishgrid.clienterp.dto.CustomerKycDTO;
+import jakarta.transaction.Transactional;
+import org.nishgrid.clienterp.dto.CustomerKycRequestDTO;
+import org.nishgrid.clienterp.exception.ResourceNotFoundException;
 import org.nishgrid.clienterp.model.Customer;
 import org.nishgrid.clienterp.model.CustomerKyc;
 import org.nishgrid.clienterp.repository.CustomerKycRepository;
 import org.nishgrid.clienterp.repository.CustomerRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class CustomerKycService {
 
-    @Autowired private CustomerKycRepository kycRepository;
-    @Autowired private CustomerRepository customerRepository;
+    private final CustomerKycRepository kycRepository;
+    private final CustomerRepository customerRepository;
 
-    public List<CustomerKyc> getAllKycRecords() {
+    public CustomerKycService(CustomerKycRepository kycRepository, CustomerRepository customerRepository) {
+        this.kycRepository = kycRepository;
+        this.customerRepository = customerRepository;
+    }
+
+    public List<CustomerKyc> findAllKyc() {
         return kycRepository.findAll();
     }
 
     @Transactional
-    public CustomerKyc createKyc(Long customerId, CustomerKycDTO dto) {
+    public CustomerKyc saveOrUpdateKyc(Long customerId, CustomerKycRequestDTO dto) {
         Customer customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new EntityNotFoundException("Customer not found with ID: " + customerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Customer not found with id: " + customerId));
 
-        if (kycRepository.findByCustomerCustomerId(customerId).isPresent()) {
-            throw new IllegalStateException("KYC record already exists for customer ID: " + customerId);
-        }
+        CustomerKyc kyc = kycRepository.findByCustomer_CustomerId(customerId)
+                .orElse(new CustomerKyc());
 
-        CustomerKyc kyc = new CustomerKyc();
         kyc.setCustomer(customer);
         kyc.setPanNumber(dto.getPanNumber());
         kyc.setAadhaarNumber(dto.getAadhaarNumber());
         kyc.setPhotoPath(dto.getPhotoPath());
-        kyc.setVerifiedBy(dto.getVerifiedBy());
-        kyc.setVerifiedOn(LocalDateTime.now());
         kyc.setRemarks(dto.getRemarks());
+        kyc.setVerifiedOn(LocalDateTime.now());
+        kyc.setVerifiedBy("SystemAdmin"); // In a real app, this would come from the security context
 
         return kycRepository.save(kyc);
     }
 
-    // New method to update a KYC record
-    @Transactional
-    public CustomerKyc updateKyc(Long customerId, CustomerKycDTO dto) {
-        CustomerKyc existingKyc = kycRepository.findByCustomerCustomerId(customerId)
-                .orElseThrow(() -> new EntityNotFoundException("KYC record not found for customer ID: " + customerId));
-
-        existingKyc.setPanNumber(dto.getPanNumber());
-        existingKyc.setAadhaarNumber(dto.getAadhaarNumber());
-        existingKyc.setPhotoPath(dto.getPhotoPath());
-        existingKyc.setVerifiedBy(dto.getVerifiedBy());
-        existingKyc.setVerifiedOn(LocalDateTime.now());
-        existingKyc.setRemarks(dto.getRemarks());
-
-        return kycRepository.save(existingKyc);
-    }
-
-    // New method to delete a KYC record
     @Transactional
     public void deleteKyc(Long customerId) {
-        CustomerKyc kycToDelete = kycRepository.findByCustomerCustomerId(customerId)
-                .orElseThrow(() -> new EntityNotFoundException("KYC record not found for customer ID: " + customerId));
-
-        kycRepository.delete(kycToDelete);
+        if (!kycRepository.findByCustomer_CustomerId(customerId).isPresent()) {
+            throw new ResourceNotFoundException("KYC not found for customer id: " + customerId);
+        }
+        kycRepository.deleteByCustomer_CustomerId(customerId);
     }
 }

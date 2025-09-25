@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Text?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="org.nishgrid.clienterp.controller.SalesAuditController"
+            stylesheets="@css/validation.css">
+    <top>
+        <VBox alignment="CENTER" spacing="5">
+            <padding><Insets top="10" bottom="10"/></padding>
+            <Label text="Sales Audit Management" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="15">
+            <padding><Insets top="10" right="20" bottom="20" left="20"/></padding>
+
+            <!-- Filter Section -->
+            <GridPane hgap="15" vgap="10" alignment="CENTER">
+                <Label text="Start Date:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <DatePicker fx:id="startDatePicker" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="End Date:" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                <DatePicker fx:id="endDatePicker" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                <Button text="Apply Filter" onAction="#handleFilter"
+                        style="-fx-background-color: #4CAF50; -fx-text-fill: white;"
+                        GridPane.rowIndex="0" GridPane.columnIndex="4"/>
+            </GridPane>
+
+            <!-- Table Section -->
+            <TableView fx:id="salesTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="idCol" text="ID" prefWidth="50"/>
+                    <TableColumn fx:id="invoiceNoCol" text="Invoice No." prefWidth="150"/>
+                    <TableColumn fx:id="invoiceDateCol" text="Invoice Date" prefWidth="120"/>
+                    <TableColumn fx:id="customerNameCol" text="Customer Name" prefWidth="250"/>
+                    <TableColumn fx:id="netAmountCol" text="Net Amount (₹)" prefWidth="120"/>
+                    <TableColumn fx:id="actionsCol" text="Actions" prefWidth="150"/>
+                </columns>
+                <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+            </TableView>
+
+            <!-- Footer Section -->
+            <HBox alignment="CENTER_LEFT" spacing="20">
+                <Button text="Download as Excel" onAction="#handleDownload"
+                        style="-fx-background-color: #008CBA; -fx-text-fill: white;"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Text text="Total Sales for Period:" style="-fx-font-weight: bold;"/>
+                <Label fx:id="totalAmountLabel"
+                       style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: green;"
+                       text="₹ 0.00"/>
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>

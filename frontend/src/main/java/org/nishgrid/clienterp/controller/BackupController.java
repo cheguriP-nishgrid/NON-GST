@@ -10,7 +10,7 @@ import javafx.stage.FileChooser;
 import org.nishgrid.clienterp.MainApp;
 import org.nishgrid.clienterp.model.BackupLog;
 import org.nishgrid.clienterp.service.ApiService;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -58,7 +58,7 @@ public class BackupController {
     @FXML
     private void handleExportSql() {
         if (hostServices != null) {
-            hostServices.showDocument("http://localhost:8080/api/backup/export/sql");
+            hostServices.showDocument(ApiService.getBaseUrl()+"/backup/export/sql");
             refreshLogsAfterAction();
         }
     }
@@ -66,7 +66,7 @@ public class BackupController {
     @FXML
     private void handleExportExcel() {
         if (hostServices != null) {
-            hostServices.showDocument("http://localhost:8080/api/backup/export/excel");
+            hostServices.showDocument(ApiService.getBaseUrl()+"/backup/export/excel");
             refreshLogsAfterAction();
         }
     }

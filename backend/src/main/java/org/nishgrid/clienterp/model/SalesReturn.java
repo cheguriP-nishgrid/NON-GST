@@ -1,6 +1,8 @@
 package org.nishgrid.clienterp.model;
 
 import jakarta.persistence.*;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -17,8 +19,11 @@ public class SalesReturn {
     private String returnReason;
 
     private Integer quantity;
-    private Double returnAmount;
-    private String refundMode; // e.g., Cash, Bank, Credit note
+
+    @Column(precision = 15, scale = 2) // ensures proper decimal storage
+    private BigDecimal returnAmount;
+
+    private String refundMode;
     private String handledBy;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -27,77 +32,32 @@ public class SalesReturn {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "item_id", nullable = false)
-    private SalesItem salesItem; // Linking to the specific item returned
+    private SalesItem salesItem;
 
-    public Long getReturnId() {
-        return returnId;
-    }
+    public Long getReturnId() { return returnId; }
+    public void setReturnId(Long returnId) { this.returnId = returnId; }
 
-    public void setReturnId(Long returnId) {
-        this.returnId = returnId;
-    }
+    public LocalDate getReturnDate() { return returnDate; }
+    public void setReturnDate(LocalDate returnDate) { this.returnDate = returnDate; }
 
-    public LocalDate getReturnDate() {
-        return returnDate;
-    }
+    public String getReturnReason() { return returnReason; }
+    public void setReturnReason(String returnReason) { this.returnReason = returnReason; }
 
-    public void setReturnDate(LocalDate returnDate) {
-        this.returnDate = returnDate;
-    }
+    public Integer getQuantity() { return quantity != null ? quantity : 0; }
+    public void setQuantity(Integer quantity) { this.quantity = quantity; }
 
-    public String getReturnReason() {
-        return returnReason;
-    }
+    public BigDecimal getReturnAmount() { return returnAmount; }
+    public void setReturnAmount(BigDecimal returnAmount) { this.returnAmount = returnAmount; }
 
-    public void setReturnReason(String returnReason) {
-        this.returnReason = returnReason;
-    }
+    public String getRefundMode() { return refundMode; }
+    public void setRefundMode(String refundMode) { this.refundMode = refundMode; }
 
-    public Integer getQuantity() {
-        return quantity;
-    }
+    public String getHandledBy() { return handledBy; }
+    public void setHandledBy(String handledBy) { this.handledBy = handledBy; }
 
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
+    public SalesInvoice getSalesInvoice() { return salesInvoice; }
+    public void setSalesInvoice(SalesInvoice salesInvoice) { this.salesInvoice = salesInvoice; }
 
-    public Double getReturnAmount() {
-        return returnAmount;
-    }
-
-    public void setReturnAmount(Double returnAmount) {
-        this.returnAmount = returnAmount;
-    }
-
-    public String getRefundMode() {
-        return refundMode;
-    }
-
-    public void setRefundMode(String refundMode) {
-        this.refundMode = refundMode;
-    }
-
-    public String getHandledBy() {
-        return handledBy;
-    }
-
-    public void setHandledBy(String handledBy) {
-        this.handledBy = handledBy;
-    }
-
-    public SalesInvoice getSalesInvoice() {
-        return salesInvoice;
-    }
-
-    public void setSalesInvoice(SalesInvoice salesInvoice) {
-        this.salesInvoice = salesInvoice;
-    }
-
-    public SalesItem getSalesItem() {
-        return salesItem;
-    }
-
-    public void setSalesItem(SalesItem salesItem) {
-        this.salesItem = salesItem;
-    }
+    public SalesItem getSalesItem() { return salesItem; }
+    public void setSalesItem(SalesItem salesItem) { this.salesItem = salesItem; }
 }

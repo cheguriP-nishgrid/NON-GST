@@ -14,7 +14,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.PayslipFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -73,7 +73,7 @@ public class PayslipTabController {
 
     private void loadPayslips() {
         try {
-            URL url = new URL("http://localhost:8080/api/payslips");
+            URL url = new URL(ApiService.getBaseUrl()+"/payslips");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");

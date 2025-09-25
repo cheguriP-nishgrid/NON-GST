@@ -15,7 +15,7 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.layout.VBox;
 import org.json.JSONArray;
 import org.json.JSONObject;
-
+import org.nishgrid.clienterp.service.ApiService;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
@@ -110,7 +110,7 @@ public class IdCardController {
         // (This method is identical to the previous version, no changes here)
         new Thread(() -> {
             try {
-                URL url = new URL("http://localhost:8080/api/employees");
+                URL url = new URL(ApiService.getBaseUrl()+"/employees");
                 HttpURLConnection con = (HttpURLConnection) url.openConnection();
                 con.setRequestMethod("GET");
                 con.setRequestProperty("Accept", "application/json");
@@ -161,7 +161,7 @@ public class IdCardController {
         }
 
         try {
-            URL url = new URL("http://localhost:8080/api/employees/idcard/" + empCode);
+            URL url = new URL(ApiService.getBaseUrl()+"/employees/idcard/" + empCode);
             HttpURLConnection con = (HttpURLConnection) url.openConnection();
             con.setRequestMethod("GET");
             con.setRequestProperty("Accept", "application/json");

@@ -5,7 +5,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.LeaveRequest;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -37,7 +37,7 @@ public class EditLeaveController {
 
         try {
             // Construct the URL with query parameter
-            URL url = new URL("http://localhost:8080/api/leave-requests/" + id + "/status?status=" + newStatus);
+            URL url = new URL(ApiService.getBaseUrl()+"/leave-requests/" + id + "/status?status=" + newStatus);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("PUT");
 

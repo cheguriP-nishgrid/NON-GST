@@ -7,7 +7,7 @@ import org.nishgrid.clienterp.model.EmployeeExit;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.databind.SerializationFeature;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -76,7 +76,7 @@ public class EditExitController {
                 return;
             }
 
-            URL url = new URL("http://localhost:8080/api/exits/" + id);
+            URL url = new URL(ApiService.getBaseUrl()+"/exits/" + id);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("PUT");
             conn.setRequestProperty("Content-Type", "application/json");

@@ -9,32 +9,29 @@
             <padding>
                 <Insets top="20" right="20" bottom="20" left="20"/>
             </padding>
-
             <Label text="Exchange Item Form" style="-fx-font-size: 18px; -fx-font-weight: bold;" />
-
             <GridPane hgap="10" vgap="10">
                 <padding>
                     <Insets top="10" bottom="10" left="10" right="10"/>
                 </padding>
 
-                <!-- Rows re-indexed starting from 0 -->
-                <Label text="Original Invoice ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <TextField fx:id="originalInvoiceIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Customer:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="customerComboBox" prefWidth="250" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                <Label text="Return Item ID:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <TextField fx:id="returnItemIdField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Original Invoice:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="invoiceComboBox" prefWidth="250" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                <Label text="New Item ID:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                <TextField fx:id="newItemIdField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                <Label text="Item to Return:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="returnItemComboBox" prefWidth="250" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
-                <Label text="Difference Amount:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                <Spinner fx:id="differenceAmountSpinner" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                <Label text="New Item:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="newItemComboBox" prefWidth="250" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
-                <Label text="Exchange Date:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
-                <DatePicker fx:id="exchangeDatePicker" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                <Label text="Difference Amount:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                <Spinner fx:id="differenceAmountSpinner" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
 
-                <Label text="Customer ID:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
-                <TextField fx:id="customerIdField" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+                <Label text="Exchange Date:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+                <DatePicker fx:id="exchangeDatePicker" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
 
                 <Label text="Remarks:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
                 <TextArea fx:id="remarksArea" GridPane.rowIndex="6" GridPane.columnIndex="1" prefRowCount="3"/>
@@ -42,9 +39,7 @@
                 <Label text="Handled By:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
                 <TextField fx:id="handledByField" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
             </GridPane>
-
             <Button text="Submit" onAction="#handleSubmitExchange" styleClass="primary-button"/>
-
         </VBox>
     </content>
 </ScrollPane>

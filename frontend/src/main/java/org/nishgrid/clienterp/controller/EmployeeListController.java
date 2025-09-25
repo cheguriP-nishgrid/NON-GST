@@ -20,7 +20,7 @@ import javafx.scene.layout.HBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.EmployeeFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -60,7 +60,7 @@ public class EmployeeListController implements Initializable {
 
     private void loadEmployeeData() {
         try {
-            URL url = new URL("http://localhost:8080/api/employees");
+            URL url = new URL(ApiService.getBaseUrl()+"/employees");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");

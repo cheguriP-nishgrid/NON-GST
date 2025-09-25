@@ -11,7 +11,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.EmployeeFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -117,7 +117,7 @@ public class EmployeeDetailsController {
             employee.setPhoto(photoField.getText());
             employee.setFingerPrint(fingerPrintField.getText());
 
-            URL url = new URL("http://localhost:8080/api/employees/" + employee.getEmployeeId());
+            URL url = new URL(ApiService.getBaseUrl()+"/employees/" + employee.getEmployeeId());
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("PUT");
             conn.setRequestProperty("Content-Type", "application/json");
@@ -155,7 +155,7 @@ public class EmployeeDetailsController {
         Optional<ButtonType> result = confirmation.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
             try {
-                URL url = new URL("http://localhost:8080/api/employees/" + employee.getEmployeeId());
+                URL url = new URL(ApiService.getBaseUrl()+"/employees/" + employee.getEmployeeId());
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("DELETE");
 

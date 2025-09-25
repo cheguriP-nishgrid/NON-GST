@@ -1,67 +1,59 @@
 package org.nishgrid.clienterp.model;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 
 @Entity
 @Table(name = "sales_items")
+@Getter
+@Setter
 public class SalesItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long salesItemId;
 
-    private String itemId;
     private String itemName;
     private String hsnCode;
     private String purity;
     private Double grossWeight;
-    private Double netWeight;
-    private Double wastagePercent;
-    private Double ratePerGram;
-    private Double makingCharge;
-    private Double totalPrice;
-    private Double taxAmount;
+    private Double netWeight; // used as "quantity" for returns
+    private BigDecimal ratePerGram;
+    private BigDecimal makingCharge;
+    private BigDecimal totalPrice;
+    private BigDecimal discountPercent;
+    private BigDecimal subTotal;
 
-    // --- ADDED MISSING FIELDS ---
-    private Double subTotal;
-    private Double discountPercent;
-
+    @JsonBackReference
     @ManyToOne
     @JoinColumn(name = "invoice_id")
     private SalesInvoice invoice;
 
-    // --- GETTERS AND SETTERS ---
-    public Long getSalesItemId() { return salesItemId; }
-    public void setSalesItemId(Long salesItemId) { this.salesItemId = salesItemId; }
-    public String getItemId() { return itemId; }
-    public void setItemId(String itemId) { this.itemId = itemId; }
-    public String getItemName() { return itemName; }
-    public void setItemName(String itemName) { this.itemName = itemName; }
-    public String getHsnCode() { return hsnCode; }
-    public void setHsnCode(String hsnCode) { this.hsnCode = hsnCode; }
-    public String getPurity() { return purity; }
-    public void setPurity(String purity) { this.purity = purity; }
-    public Double getGrossWeight() { return grossWeight; }
-    public void setGrossWeight(Double grossWeight) { this.grossWeight = grossWeight; }
-    public Double getNetWeight() { return netWeight; }
-    public void setNetWeight(Double netWeight) { this.netWeight = netWeight; }
-    public Double getWastagePercent() { return wastagePercent; }
-    public void setWastagePercent(Double wastagePercent) { this.wastagePercent = wastagePercent; }
-    public Double getRatePerGram() { return ratePerGram; }
-    public void setRatePerGram(Double ratePerGram) { this.ratePerGram = ratePerGram; }
-    public Double getMakingCharge() { return makingCharge; }
-    public void setMakingCharge(Double makingCharge) { this.makingCharge = makingCharge; }
-    public Double getTotalPrice() { return totalPrice; }
-    public void setTotalPrice(Double totalPrice) { this.totalPrice = totalPrice; }
-    public Double getTaxAmount() { return taxAmount; }
-    public void setTaxAmount(Double taxAmount) { this.taxAmount = taxAmount; }
-    public SalesInvoice getInvoice() { return invoice; }
-    public void setInvoice(SalesInvoice invoice) { this.invoice = invoice; }
+    public BigDecimal getDiscountPercent() {
+        return discountPercent != null ? discountPercent : BigDecimal.ZERO;
+    }
 
-    // --- GETTERS AND SETTERS FOR ADDED FIELDS ---
-    public Double getSubTotal() { return subTotal; }
-    public void setSubTotal(Double subTotal) { this.subTotal = subTotal; }
-    public Double getDiscountPercent() { return discountPercent; }
-    public void setDiscountPercent(Double discountPercent) { this.discountPercent = discountPercent; }
+    public BigDecimal getSubTotal() {
+        if (subTotal != null) return subTotal;
+        BigDecimal weight = netWeight != null ? BigDecimal.valueOf(netWeight) : BigDecimal.ZERO;
+        BigDecimal rate = ratePerGram != null ? ratePerGram : BigDecimal.ZERO;
+        BigDecimal making = makingCharge != null ? makingCharge : BigDecimal.ZERO;
+        BigDecimal gross = rate.add(making).multiply(weight);
+        if (discountPercent != null) {
+            return gross.subtract(gross.multiply(discountPercent).divide(BigDecimal.valueOf(100)));
+        }
+        return gross;
+    }
+
+    public String getName() {
+        return itemName;
+    }
+
+    public int getQuantity() {
+        return netWeight != null ? netWeight.intValue() : 0;
+    }
 }

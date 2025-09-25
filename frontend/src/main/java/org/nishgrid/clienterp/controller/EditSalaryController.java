@@ -6,7 +6,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.dto.SalaryStructureRequest;
 import org.nishgrid.clienterp.model.Salary;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.HttpURLConnection;
@@ -43,7 +43,7 @@ public class EditSalaryController {
             request.setTdsDeduction(new BigDecimal(txtTDS.getText()));
 
             // ✅ Fixing the URL with a proper '/' before ID
-            URL url = new URL("http://localhost:8080/api/salary/" + salary.getId());
+            URL url = new URL(ApiService.getBaseUrl()+"/salary/" + salary.getId());
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("PUT");
             conn.setRequestProperty("Content-Type", "application/json");

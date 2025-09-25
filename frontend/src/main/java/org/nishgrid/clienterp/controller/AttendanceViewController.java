@@ -1,5 +1,5 @@
 package org.nishgrid.clienterp.controller;
-
+import org.nishgrid.clienterp.service.ApiService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -60,7 +60,7 @@ public class AttendanceViewController {
 
     @FXML
     private void loadInitialData() {
-        fetchAttendanceData("http://localhost:8080/api/attendance");
+        fetchAttendanceData(ApiService.getBaseUrl()+"/attendance");
     }
 
     @FXML
@@ -70,7 +70,7 @@ public class AttendanceViewController {
             loadInitialData(); // Reload all data if search is cleared
             return;
         }
-        fetchAttendanceData("http://localhost:8080/api/attendance/employee/" + employeeCode);
+        fetchAttendanceData(ApiService.getBaseUrl()+"/attendance/employee/" + employeeCode);
     }
 
     private void fetchAttendanceData(String urlString) {

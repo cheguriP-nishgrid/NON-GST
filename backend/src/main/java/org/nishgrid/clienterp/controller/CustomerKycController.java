@@ -1,58 +1,52 @@
 package org.nishgrid.clienterp.controller;
 
-import org.nishgrid.clienterp.dto.CustomerKycDTO;
-import org.nishgrid.clienterp.model.CustomerKyc;
+import org.nishgrid.clienterp.dto.CustomerKycRequestDTO;
+import org.nishgrid.clienterp.dto.CustomerKycResponseDTO;
 import org.nishgrid.clienterp.service.CustomerKycService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/kyc")
+@CrossOrigin(origins = "*")
 public class CustomerKycController {
 
-    @Autowired
-    private CustomerKycService kycService;
+    private final CustomerKycService kycService;
+
+    public CustomerKycController(CustomerKycService kycService) {
+        this.kycService = kycService;
+    }
 
     @GetMapping
-    public List<CustomerKycDTO> getAllKyc() {
-        return kycService.getAllKycRecords().stream().map(this::convertToDto).collect(Collectors.toList());
+    public ResponseEntity<List<CustomerKycResponseDTO>> getAllKyc() {
+        List<CustomerKycResponseDTO> kycList = kycService.findAllKyc().stream()
+                .map(CustomerKycResponseDTO::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(kycList);
     }
 
     @PostMapping("/{customerId}")
-    public ResponseEntity<CustomerKycDTO> createKyc(@PathVariable("customerId") Long customerId, @RequestBody CustomerKycDTO dto) {
-        CustomerKyc createdKyc = kycService.createKyc(customerId, dto);
-        return new ResponseEntity<>(convertToDto(createdKyc), HttpStatus.CREATED);
+    public ResponseEntity<CustomerKycResponseDTO> createKyc(@PathVariable("customerId") Long customerId, @RequestBody CustomerKycRequestDTO dto) {
+        CustomerKycResponseDTO createdKyc = CustomerKycResponseDTO.fromEntity(
+                kycService.saveOrUpdateKyc(customerId, dto)
+        );
+        return new ResponseEntity<>(createdKyc, HttpStatus.CREATED);
     }
 
-    // New endpoint to update a KYC record
     @PutMapping("/{customerId}")
-    public ResponseEntity<CustomerKycDTO> updateKyc(@PathVariable("customerId") Long customerId, @RequestBody CustomerKycDTO dto) {
-        CustomerKyc updatedKyc = kycService.updateKyc(customerId, dto);
-        return ResponseEntity.ok(convertToDto(updatedKyc));
+    public ResponseEntity<CustomerKycResponseDTO> updateKyc(@PathVariable("customerId") Long customerId, @RequestBody CustomerKycRequestDTO dto) {
+        CustomerKycResponseDTO updatedKyc = CustomerKycResponseDTO.fromEntity(
+                kycService.saveOrUpdateKyc(customerId, dto)
+        );
+        return ResponseEntity.ok(updatedKyc);
     }
 
-    // New endpoint to delete a KYC record
     @DeleteMapping("/{customerId}")
     public ResponseEntity<Void> deleteKyc(@PathVariable("customerId") Long customerId) {
         kycService.deleteKyc(customerId);
         return ResponseEntity.noContent().build();
-    }
-
-    private CustomerKycDTO convertToDto(CustomerKyc kyc) {
-        CustomerKycDTO dto = new CustomerKycDTO();
-        dto.setKycId(kyc.getKycId());
-        dto.setCustomerId(kyc.getCustomer().getCustomerId());
-        dto.setPanNumber(kyc.getPanNumber());
-        dto.setAadhaarNumber(kyc.getAadhaarNumber());
-        dto.setPhotoPath(kyc.getPhotoPath());
-        dto.setVerifiedBy(kyc.getVerifiedBy());
-        dto.setVerifiedOn(kyc.getVerifiedOn());
-        dto.setRemarks(kyc.getRemarks());
-        return dto;
     }
 }

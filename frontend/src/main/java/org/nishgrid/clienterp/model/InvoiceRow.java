@@ -1,6 +1,7 @@
 package org.nishgrid.clienterp.model;
 
 import javafx.beans.property.*;
+
 import java.time.LocalDate;
 
 public class InvoiceRow {
@@ -12,10 +13,12 @@ public class InvoiceRow {
     private final StringProperty paymentMode;
     private final DoubleProperty totalAmount;
     private final DoubleProperty netAmount;
+    private final DoubleProperty paidAmount;
+    private final DoubleProperty dueAmount;
     private final StringProperty status;
 
-    public InvoiceRow(long id, String invoiceNo, String customerName, LocalDate invoiceDate, String salesType,
-                      String paymentMode, double totalAmount, double netAmount, String status) {
+    public InvoiceRow(Long id, String invoiceNo, String customerName, LocalDate invoiceDate, String salesType,
+                      String paymentMode, double totalAmount, double netAmount, double paidAmount, double dueAmount, String status) {
         this.id = new SimpleLongProperty(id);
         this.invoiceNo = new SimpleStringProperty(invoiceNo);
         this.customerName = new SimpleStringProperty(customerName);
@@ -24,21 +27,23 @@ public class InvoiceRow {
         this.paymentMode = new SimpleStringProperty(paymentMode);
         this.totalAmount = new SimpleDoubleProperty(totalAmount);
         this.netAmount = new SimpleDoubleProperty(netAmount);
+        this.paidAmount = new SimpleDoubleProperty(paidAmount);
+        this.dueAmount = new SimpleDoubleProperty(dueAmount);
         this.status = new SimpleStringProperty(status);
     }
 
     // Getters
     public long getId() { return id.get(); }
     public String getInvoiceNo() { return invoiceNo.get(); }
-    public String getCustomerName() { return customerName.get(); }
-    public LocalDate getInvoiceDate() { return invoiceDate.get(); }
-    public String getSalesType() { return salesType.get(); }
-    public String getPaymentMode() { return paymentMode.get(); }
-    public double getTotalAmount() { return totalAmount.get(); }
-    public double getNetAmount() { return netAmount.get(); }
     public String getStatus() { return status.get(); }
+    public double getDueAmount() { return dueAmount.get(); }
 
-    // Properties
+    // Setters for UI updates
+    public void setPaidAmount(double value) { this.paidAmount.set(value); }
+    public void setDueAmount(double value) { this.dueAmount.set(value); }
+    public void setStatus(String value) { this.status.set(value); }
+
+    // Property methods for TableView
     public LongProperty idProperty() { return id; }
     public StringProperty invoiceNoProperty() { return invoiceNo; }
     public StringProperty customerNameProperty() { return customerName; }
@@ -47,5 +52,7 @@ public class InvoiceRow {
     public StringProperty paymentModeProperty() { return paymentMode; }
     public DoubleProperty totalAmountProperty() { return totalAmount; }
     public DoubleProperty netAmountProperty() { return netAmount; }
+    public DoubleProperty paidAmountProperty() { return paidAmount; }
+    public DoubleProperty dueAmountProperty() { return dueAmount; }
     public StringProperty statusProperty() { return status; }
 }

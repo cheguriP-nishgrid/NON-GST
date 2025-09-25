@@ -1,7 +1,7 @@
 package org.nishgrid.clienterp.service;
 
-import jakarta.persistence.EntityNotFoundException;
 import org.nishgrid.clienterp.dto.SalesCommissionDTO;
+import org.nishgrid.clienterp.exception.ResourceNotFoundException;
 import org.nishgrid.clienterp.model.Employee;
 import org.nishgrid.clienterp.model.SalesCommission;
 import org.nishgrid.clienterp.model.SalesInvoice;
@@ -25,8 +25,10 @@ public class CommissionService {
     }
 
     public SalesCommission create(SalesCommissionDTO dto) {
-        Employee employee = employeeRepo.findById(dto.getEmployeeId()).orElseThrow();
-        SalesInvoice invoice = invoiceRepo.findById(dto.getInvoiceId()).orElseThrow();
+        Employee employee = employeeRepo.findById(dto.getEmployeeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + dto.getEmployeeId()));
+        SalesInvoice invoice = invoiceRepo.findById(dto.getInvoiceId())
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with id: " + dto.getInvoiceId()));
 
         SalesCommission commission = new SalesCommission();
         commission.setEmployee(employee);
@@ -38,9 +40,12 @@ public class CommissionService {
     }
 
     public SalesCommission update(Long id, SalesCommissionDTO dto) {
-        SalesCommission commission = commissionRepo.findById(id).orElseThrow();
-        Employee employee = employeeRepo.findById(dto.getEmployeeId()).orElseThrow();
-        SalesInvoice invoice = invoiceRepo.findById(dto.getInvoiceId()).orElseThrow();
+        SalesCommission commission = commissionRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Commission not found with id: " + id));
+        Employee employee = employeeRepo.findById(dto.getEmployeeId())
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + dto.getEmployeeId()));
+        SalesInvoice invoice = invoiceRepo.findById(dto.getInvoiceId())
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with id: " + dto.getInvoiceId()));
 
         commission.setEmployee(employee);
         commission.setSalesInvoice(invoice);

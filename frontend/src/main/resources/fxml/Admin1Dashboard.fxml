@@ -22,7 +22,7 @@
                     <!-- Client & Company Info -->
                     <VBox>
                         <Label fx:id="clientCompanyLabel" styleClass="header-label" text="Client Company Name" />
-                        <Label fx:id="clientAddressLabel" styleClass="header-sub-label" text="Client Company Address" />
+<!--                        <Label fx:id="clientAddressLabel" styleClass="header-sub-label" text="Client Company Address" />-->
                     </VBox>
 
                     <!-- Spacer -->
@@ -79,22 +79,22 @@
                                             <Button text="Sales Report" onAction="#handleSalesReport" styleClass="sidebar-subbtn"/>
                                             <Button text="Invoices" onAction="#handleInvoices" styleClass="sidebar-subbtn"/>
                                             <Button text="Sales Commissions" onAction="#handleCommisions" styleClass="sidebar-subbtn"/>
-                                            <Button text="Sales Audit Logs" onAction="#handleAuditLogs" styleClass="sidebar-subbtn"/>
+<!--                                            <Button text="Sales Audit Logs" onAction="#handleAuditLogs" styleClass="sidebar-subbtn"/>-->
                                             <Button text="Return Sale" onAction="#handleReturnSale" styleClass="sidebar-subbtn"/>
                                             <Button text="Exchange Item" onAction="#handleExchangeItem" styleClass="sidebar-subbtn"/>
                                             <Button text="Discount Config" onAction="#handleDiscountConfig" styleClass="sidebar-subbtn"/>
                                             <Button text="Gold Rates" onAction="#handleViewGoldRates" styleClass="sidebar-subbtn"/>
                                             <Button text="SMS Logs" onAction="#handleSmsLogs" styleClass="sidebar-subbtn"/>
-                                            <Button text="WhatsApp Logs" onAction="#handleWhatsappLogs" styleClass="sidebar-subbtn"/>
+<!--                                            <Button text="WhatsApp Logs" onAction="#handleWhatsappLogs" styleClass="sidebar-subbtn"/>-->
                                             <Button text="Email Logs" onAction="#handleEmailLogs" styleClass="sidebar-subbtn"/>
-                                            <Button text="Loyalty Points" onAction="#handleLoyaltyPoints" styleClass="sidebar-subbtn"/>
+<!--                                            <Button text="Loyalty Points" onAction="#handleLoyaltyPoints" styleClass="sidebar-subbtn"/>-->
                                             <Button text="Gift Vouchers" onAction="#handleGiftVouchers" styleClass="sidebar-subbtn"/>
                                             <Button text="Customer KYC" onAction="#handleCustomerKyc" styleClass="sidebar-subbtn"/>
                                             <Button text="GSTR-1" onAction="#handleGstr1" styleClass="sidebar-subbtn"/>
                                             <Button text="GSTR-3B" onAction="#handleGstr3b" styleClass="sidebar-subbtn"/>
                                             <Button text="HSN Summary" onAction="#handleHsnSummary" styleClass="sidebar-subbtn"/>
-                                            <Button text="Exports" onAction="#handleExports" styleClass="sidebar-subbtn"/>
-                                            <Button text="Employee Commission" onAction="#handleEmployeeCommission" styleClass="sidebar-subbtn"/>
+                                            <Button text="GstExports" onAction="#handleExports" styleClass="sidebar-subbtn"/>
+<!--                                            <Button text="Employee Commission" onAction="#handleEmployeeCommission" styleClass="sidebar-subbtn"/>-->
                                         </VBox>
                                     </content>
                                 </TitledPane>

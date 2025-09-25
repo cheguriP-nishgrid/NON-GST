@@ -1,4 +1,4 @@
-package org.nishgrid.clienterp.controller.api;
+package org.nishgrid.clienterp.controller;
 
 import org.nishgrid.clienterp.dto.ExchangeRequestDTO;
 import org.nishgrid.clienterp.model.SalesExchange;

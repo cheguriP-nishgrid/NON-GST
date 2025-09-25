@@ -5,7 +5,7 @@ import javafx.scene.control.*;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.AttendanceLogFx;
 import org.json.JSONObject;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -69,7 +69,7 @@ public class EditAttendanceController {
     }
 
     private void sendUpdateRequest(JSONObject data) throws Exception {
-        URL url = new URL("http://localhost:8080/api/attendance"); // ✅ Adjust if needed
+        URL url = new URL(ApiService.getBaseUrl()+"/attendance"); // ✅ Adjust if needed
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("PUT");
         conn.setRequestProperty("Content-Type", "application/json");

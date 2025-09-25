@@ -8,7 +8,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.nishgrid.clienterp.model.EmployeeExit;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -71,7 +71,7 @@ public class EmployeeExitViewController {
 
         new Thread(() -> {
             try {
-                URL url = new URL("http://localhost:8080/api/exits");
+                URL url = new URL(ApiService.getBaseUrl()+"/exits");
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setRequestProperty("Accept", "application/json");

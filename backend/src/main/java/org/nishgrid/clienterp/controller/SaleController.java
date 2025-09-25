@@ -1,15 +1,24 @@
 package org.nishgrid.clienterp.controller;
 
+import jakarta.persistence.EntityNotFoundException;
+import org.nishgrid.clienterp.dto.PaymentRequestDTO;
 import org.nishgrid.clienterp.dto.SaleRequestDTO;
 import org.nishgrid.clienterp.dto.SaleUpdateDTO;
+import org.nishgrid.clienterp.dto.SalesListResponse;
 import org.nishgrid.clienterp.model.SalesInvoice;
 import org.nishgrid.clienterp.repository.SalesInvoiceRepository;
 import org.nishgrid.clienterp.service.SaleService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/sales")
@@ -18,27 +27,90 @@ public class SaleController {
 
     @Autowired
     private SaleService saleService;
-@Autowired
-private SalesInvoiceRepository SalesInvoiceRepository;
+
+    @Autowired
+    private SalesInvoiceRepository salesInvoiceRepository;
+
     @PostMapping
-    public ResponseEntity<String> saveFullSale(@RequestBody SaleRequestDTO saleRequest) {
+    public ResponseEntity<?> saveFullSale(@RequestBody SaleRequestDTO saleRequest) {
         try {
-            saleService.saveFullSale(saleRequest);
-            return ResponseEntity.ok("Sale saved successfully.");
+            SalesInvoice savedInvoice = saleService.saveFullSale(saleRequest);
+            return new ResponseEntity<>(savedInvoice, HttpStatus.CREATED);
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(500).body("Error saving sale: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error saving sale: " + e.getMessage());
         }
     }
+
     @GetMapping
-    public List<SalesInvoice> getAllInvoices() {
-        return SalesInvoiceRepository.findAll();
+    public SalesListResponse getSales(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return saleService.getSalesByDateRange(startDate, endDate);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<SalesInvoice> getInvoiceById(@PathVariable("id") Long id) {
+        return salesInvoiceRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
     @PutMapping("/{id}")
     public ResponseEntity<SalesInvoice> updateSale(
             @PathVariable("id") Long id,
             @RequestBody SaleUpdateDTO updateDto) {
-        SalesInvoice updatedInvoice = saleService.updateSale(id, updateDto);
-        return ResponseEntity.ok(updatedInvoice);
+        try {
+            SalesInvoice updatedInvoice = saleService.updateSale(id, updateDto);
+            return ResponseEntity.ok(updatedInvoice);
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+//    @PutMapping("/{id}")
+//    public ResponseEntity<SalesInvoice> updateSale(
+//            @PathVariable("id") Long id,
+//            @RequestBody SaleUpdateDTO updateDto) {
+//        try {
+//            SalesInvoice updatedInvoice = saleService.updateSale(id, updateDto);
+//            return ResponseEntity.ok(updatedInvoice);
+//        } catch (RuntimeException e) {
+//            return ResponseEntity.notFound().build();
+//        }
+//    }
+
+    @GetMapping("/download")
+    public ResponseEntity<byte[]> downloadSalesData(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) throws IOException {
+
+        byte[] excelData = saleService.exportSalesToExcel(startDate, endDate);
+        String filename = "sales_data_" + startDate + "_to_" + endDate + ".xlsx";
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(excelData);
+    }
+
+    @GetMapping("/next-invoice-number")
+    public ResponseEntity<Map<String, String>> getNextInvoiceNumber() {
+        String nextInvoiceNumber = saleService.getNextInvoiceNumber();
+        return ResponseEntity.ok(Map.of("nextInvoiceNumber", nextInvoiceNumber));
+    }
+
+    @PostMapping("/{id}/payments")
+    public ResponseEntity<?> addPayment(@PathVariable("id") Long id, @RequestBody PaymentRequestDTO paymentRequest) {
+        try {
+            SalesInvoice updatedInvoice = saleService.addPayment(id, paymentRequest);
+            return ResponseEntity.ok(updatedInvoice);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body("An unexpected error occurred.");
+        }
     }
 }

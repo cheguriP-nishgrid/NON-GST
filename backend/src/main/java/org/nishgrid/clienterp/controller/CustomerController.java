@@ -21,7 +21,15 @@ public class CustomerController {
     private CustomerRepository customerRepository;
 
     @GetMapping
+
     public ResponseEntity<List<CustomerDTO>> getAllCustomers() {
+        List<CustomerDTO> customers = customerRepository.findAll().stream()
+                .map(CustomerDTO::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(customers);
+    }
+    @GetMapping("/selection")
+    public ResponseEntity<List<CustomerDTO>> getAllCustomersForSelection() {
         List<CustomerDTO> customers = customerRepository.findAll().stream()
                 .map(CustomerDTO::fromEntity)
                 .collect(Collectors.toList());

@@ -3,7 +3,7 @@ package org.nishgrid.clienterp.controller;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-
+import org.nishgrid.clienterp.service.ApiService;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.*;
@@ -87,7 +87,7 @@ public class AttendanceTabController {
 
     private void loadAttendanceLogs() {
         try {
-            URL url = new URL("http://localhost:8080/api/attendance");
+            URL url = new URL(ApiService.getBaseUrl()+"/attendance");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Accept", "application/json");

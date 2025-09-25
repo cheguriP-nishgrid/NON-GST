@@ -1,20 +1,19 @@
 package org.nishgrid.clienterp.controller;
 
+import jakarta.validation.Valid;
 import org.nishgrid.clienterp.dto.OtherExpenseResponse;
+import org.nishgrid.clienterp.dto.ReportGenerationRequest; // NEW
 import org.nishgrid.clienterp.dto.ReportRequest;
 import org.nishgrid.clienterp.model.SalesSummaryReport;
 import org.nishgrid.clienterp.service.OtherExpenseService;
 import org.nishgrid.clienterp.service.SalesReportService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.YearMonth;
 import java.util.List;
 
 @RestController
@@ -23,13 +22,24 @@ public class ReportController {
 
     @Autowired
     private SalesReportService reportService;
-    private OtherExpenseService expenseService;
 
-    @PostMapping("/generate/daily")
-    public SalesSummaryReport generateDailyReportForDate(
-            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return reportService.generateAndSaveDailyReport(date);
+    // This constructor injection is good practice
+    private final OtherExpenseService expenseService;
+    @Autowired
+    public ReportController(OtherExpenseService expenseService) {
+        this.expenseService = expenseService;
     }
+
+    /**
+     * A single, unified endpoint to generate any type of sales summary report.
+     * It replaces all previous /generate/* endpoints.
+     */
+    @PostMapping("/generate")
+    public SalesSummaryReport generateReport(@Valid @RequestBody ReportGenerationRequest request) {
+        return reportService.generateReport(request);
+    }
+
+    // ================== OTHER ENDPOINTS (UNCHANGED) ==================
 
     @GetMapping
     public List<SalesSummaryReport> getReports(@RequestParam(value = "type", required = false) String type) {
@@ -45,16 +55,6 @@ public class ReportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(excelData);
-    }
-    @PostMapping("/generate/monthly")
-    public SalesSummaryReport generateMonthlyReportForDate(@RequestParam("yearMonth") String yearMonth) {
-
-        YearMonth ym = YearMonth.parse(yearMonth);
-        return reportService.generateAndSaveMonthlyReport(ym);
-    }
-    @Autowired
-    public ReportController(OtherExpenseService expenseService) {
-        this.expenseService = expenseService;
     }
 
     @PostMapping("/other-expenses")

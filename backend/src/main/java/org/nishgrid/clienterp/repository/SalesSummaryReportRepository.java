@@ -14,6 +14,7 @@ public interface SalesSummaryReportRepository extends JpaRepository<SalesSummary
      * orders them by the report date, with the most recent appearing first.
      * Spring Data JPA automatically creates the query from this method name.
      */
+
     List<SalesSummaryReport> findByReportTypeOrderByReportDateDesc(SalesSummaryReport.ReportType reportType);
 
 }

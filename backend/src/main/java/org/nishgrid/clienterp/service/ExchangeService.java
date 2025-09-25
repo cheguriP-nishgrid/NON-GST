@@ -24,7 +24,7 @@ public class ExchangeService {
 
     @Transactional
     public SalesExchange processExchange(ExchangeRequestDTO dto) {
-        // 1. Find all related entities
+
         SalesInvoice invoice = invoiceRepository.findById(dto.getOriginalInvoiceId())
                 .orElseThrow(() -> new EntityNotFoundException("Original Invoice not found with ID: " + dto.getOriginalInvoiceId()));
 
@@ -34,13 +34,11 @@ public class ExchangeService {
         Customer customer = customerRepository.findById(dto.getCustomerId())
                 .orElseThrow(() -> new EntityNotFoundException("Customer not found with ID: " + dto.getCustomerId()));
 
-        // 2. Validate relationships
+
         if (!returnedItem.getInvoice().getInvoiceId().equals(invoice.getInvoiceId())) {
             throw new IllegalArgumentException("Returned item does not belong to the specified original invoice.");
         }
-        // Note: A check for newItemId against a master product table would also go here.
 
-        // 3. Create and populate the new SalesExchange entity
         SalesExchange exchange = new SalesExchange();
         exchange.setOriginalInvoice(invoice);
         exchange.setReturnedItem(returnedItem);
@@ -51,12 +49,11 @@ public class ExchangeService {
         exchange.setRemarks(dto.getRemarks());
         exchange.setHandledBy(dto.getHandledBy());
 
-        // 4. (Optional) Update status on original entities
-        // For example, you might have a status field on SalesItem to mark it as "Exchanged".
+
         invoice.setStatus("Partially Exchanged");
         invoiceRepository.save(invoice);
 
-        // 5. Save the new exchange record
+
         return exchangeRepository.save(exchange);
     }
 }

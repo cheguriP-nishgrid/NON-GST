@@ -5,7 +5,7 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -119,7 +119,7 @@ public class LeaveRequestFormController {
 
     private void sendRequest(String json) {
         try {
-            URL url = new URL("http://localhost:8080/api/leave-requests");
+            URL url = new URL(ApiService.getBaseUrl()+"/leave-requests");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");

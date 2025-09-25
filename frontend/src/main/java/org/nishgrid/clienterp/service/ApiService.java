@@ -23,8 +23,11 @@ public class ApiService {
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String BASE_URL = "http://localhost:8080/api";
-
+    private static final String BASE_URL = "http://localhost:8080/api";
+//    https://client-nishgrid.co.in/api
+    public static String getBaseUrl() {
+        return BASE_URL;
+    }
 
     private String toJson(Object object) {
         try {

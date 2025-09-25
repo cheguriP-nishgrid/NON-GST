@@ -16,7 +16,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.EmployeeFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -73,7 +73,7 @@ public class EmployeeTabController {
 
     private void loadEmployeesFromBackend() {
         try {
-            URL url = new URL("http://localhost:8080/api/employees");
+            URL url = new URL(ApiService.getBaseUrl()+"/employees");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setRequestProperty("Content-Type", "application/json");

@@ -8,7 +8,7 @@ import javafx.scene.control.*;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.EmployeeRegistrationRequestFx;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.File;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -97,7 +97,7 @@ public class EmployeeRegistrationController {
         try {
             String json = objectMapper.writeValueAsString(payload);
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(new URI("http://localhost:8080/api/employees/register"))
+                    .uri(new URI(ApiService.getBaseUrl()+"/employees/register"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();

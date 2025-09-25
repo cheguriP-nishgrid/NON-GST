@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -96,7 +96,7 @@ public class EmployeeExitFormController {
 
     private void sendRequest(Map<String, Object> payload) {
         try {
-            URL url = new URL("http://localhost:8080/api/exits");
+            URL url = new URL(ApiService.getBaseUrl()+"/exits");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");

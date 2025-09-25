@@ -2,9 +2,9 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.geometry.Insets?>
-
 <?import javafx.collections.FXCollections?>
 <?import java.lang.String?>
+
 <ScrollPane xmlns:fx="http://javafx.com/fxml" fx:controller="org.nishgrid.clienterp.controller.ReturnSaleController" fitToWidth="true">
     <content>
         <VBox spacing="15">
@@ -18,17 +18,17 @@
                     <Insets top="10" right="10" bottom="10" left="10"/>
                 </padding>
 
-                <Label text="Invoice ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <TextField fx:id="invoiceIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Invoice:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="invoiceComboBox" prefWidth="250" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+
+                <Label text="Item to Return:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="itemComboBox" prefWidth="250" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
                 <Label text="Return Date:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                 <DatePicker fx:id="returnDatePicker" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
                 <Label text="Return Reason:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
                 <TextArea fx:id="returnReasonArea" GridPane.rowIndex="2" GridPane.columnIndex="1" prefRowCount="3"/>
-
-                <Label text="Item ID:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
-                <TextField fx:id="itemIdField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
                 <Label text="Quantity:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
                 <Spinner fx:id="quantitySpinner" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
@@ -49,10 +49,8 @@
 
                 <Label text="Handled By:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
                 <TextField fx:id="handledByField" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
-
             </GridPane>
             <Button text="Submit Return" onAction="#handleSubmitReturn" styleClass="primary-button"/>
-
         </VBox>
     </content>
 </ScrollPane>

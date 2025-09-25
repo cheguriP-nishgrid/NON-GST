@@ -1,60 +1,53 @@
 package org.nishgrid.clienterp.controller;
 
 import org.nishgrid.clienterp.dto.GiftVoucherCreateDTO;
-import org.nishgrid.clienterp.dto.GiftVoucherCreateDTO; // Import the correct DTO
-import org.nishgrid.clienterp.model.GiftVoucher;
+import org.nishgrid.clienterp.dto.GiftVoucherResponseDTO;
+import org.nishgrid.clienterp.dto.VoucherStatusUpdateDTO;
 import org.nishgrid.clienterp.service.GiftVoucherService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/vouchers")
+@CrossOrigin(origins = "*")
 public class GiftVoucherController {
 
-    @Autowired
-    private GiftVoucherService voucherService;
+    private final GiftVoucherService voucherService;
+
+    public GiftVoucherController(GiftVoucherService voucherService) {
+        this.voucherService = voucherService;
+    }
 
     @GetMapping
-    public List<GiftVoucherCreateDTO> getAllVouchers() { // Use GiftVoucherDTO
-        return voucherService.getAllVouchers().stream().map(this::convertToDto).collect(Collectors.toList());
+    public ResponseEntity<List<GiftVoucherResponseDTO>> getAllVouchers() {
+        List<GiftVoucherResponseDTO> vouchers = voucherService.findAllVouchers().stream()
+                .map(GiftVoucherResponseDTO::fromEntity)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(vouchers);
     }
 
     @PostMapping
-    public ResponseEntity<GiftVoucherCreateDTO> createVoucher(@RequestBody GiftVoucherCreateDTO createDto) { // Use GiftVoucherDTO
-        GiftVoucher createdVoucher = voucherService.createVoucher(createDto);
-        return new ResponseEntity<>(convertToDto(createdVoucher), HttpStatus.CREATED);
+    public ResponseEntity<GiftVoucherResponseDTO> createVoucher(@RequestBody GiftVoucherCreateDTO createDTO) {
+        GiftVoucherResponseDTO createdVoucher = GiftVoucherResponseDTO.fromEntity(
+                voucherService.createVoucher(createDTO)
+        );
+        return new ResponseEntity<>(createdVoucher, HttpStatus.CREATED);
     }
 
     @PutMapping("/{id}/status")
-    public ResponseEntity<GiftVoucherCreateDTO> updateStatus(
-            @PathVariable("id") Long id, // Add explicit name
-            @RequestBody String status) {
-        GiftVoucher updatedVoucher = voucherService.updateVoucherStatus(id, status);
-        return ResponseEntity.ok(convertToDto(updatedVoucher));
+    public ResponseEntity<GiftVoucherResponseDTO> updateStatus(@PathVariable("id") Long id, @RequestBody VoucherStatusUpdateDTO statusUpdateDTO) {
+        GiftVoucherResponseDTO updatedVoucher = GiftVoucherResponseDTO.fromEntity(
+                voucherService.updateVoucherStatus(id, statusUpdateDTO.getStatus())
+        );
+        return ResponseEntity.ok(updatedVoucher);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteVoucher(@PathVariable("id") Long id) { // Add explicit name
+    public ResponseEntity<Void> deleteVoucher(@PathVariable("id") Long id) {
         voucherService.deleteVoucher(id);
         return ResponseEntity.noContent().build();
-    }
-
-    // This method now correctly creates and returns the full GiftVoucherDTO
-    private GiftVoucherCreateDTO convertToDto(GiftVoucher voucher) {
-        GiftVoucherCreateDTO dto = new GiftVoucherCreateDTO();
-        dto.setId(voucher.getId());
-        dto.setVoucherCode(voucher.getVoucherCode());
-        dto.setValue(voucher.getValue());
-        dto.setUsedStatus(voucher.getUsedStatus());
-        if (voucher.getCustomer() != null) {
-            dto.setCustomerId(voucher.getCustomer().getCustomerId());
-            dto.setCustomerName(voucher.getCustomer().getName());
-        }
-        return dto;
     }
 }

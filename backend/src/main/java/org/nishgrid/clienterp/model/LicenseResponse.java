@@ -39,6 +39,15 @@ public class LicenseResponse {
     @Column(name = "email_address")
     private String emailAddress;
     private String redirectUrl;
+    private String companyAddress;
+
+    public String getCompanyAddress() {
+        return companyAddress;
+    }
+
+    public void setCompanyAddress(String companyAddress) {
+        this.companyAddress = companyAddress;
+    }
 
     public String getRedirectUrl() {
         return redirectUrl;

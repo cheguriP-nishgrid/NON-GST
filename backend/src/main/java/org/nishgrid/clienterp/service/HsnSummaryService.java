@@ -1,5 +1,7 @@
 package org.nishgrid.clienterp.service;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import org.nishgrid.clienterp.dto.HsnAggregationDTO;
 import org.nishgrid.clienterp.model.HsnSummary;
 import org.nishgrid.clienterp.repository.HsnSummaryRepository;
@@ -7,6 +9,7 @@ import org.nishgrid.clienterp.repository.SalesItemRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -18,12 +21,22 @@ public class HsnSummaryService {
     @Autowired private SalesItemRepository salesItemRepository;
     @Autowired private HsnSummaryRepository hsnSummaryRepository;
 
-    @Scheduled(cron = "0 15 1 1 * *") // Runs at 1:15 AM on the 1st of every month
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @Scheduled(cron = "0 15 1 1 * *")
+    @Transactional
     public void generateMonthlyHsnSummary() {
         YearMonth lastMonth = YearMonth.now().minusMonths(1);
-        String monthYear = lastMonth.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        this.generateMonthlyHsnSummary(lastMonth.getYear(), lastMonth.getMonthValue());
+    }
 
-        List<HsnAggregationDTO> summaries = salesItemRepository.getHsnSummaryForMonth(lastMonth.getYear(), lastMonth.getMonthValue());
+    @Transactional
+    public void generateMonthlyHsnSummary(Integer year, Integer month) {
+        entityManager.clear();
+
+        String monthYear = String.format("%d-%02d", year, month);
+        List<HsnAggregationDTO> summaries = salesItemRepository.getHsnSummaryForMonth(year, month);
 
         for (HsnAggregationDTO dto : summaries) {
             HsnSummary summary = new HsnSummary();
@@ -44,3 +57,4 @@ public class HsnSummaryService {
         return hsnSummaryRepository.findByMonth(month);
     }
 }
+

@@ -20,7 +20,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.List;
 import java.util.Scanner;
-
+import org.nishgrid.clienterp.service.ApiService;
 public class LeaveRequestController {
 
     @FXML private TableView<LeaveRequest> leaveTable;
@@ -93,7 +93,7 @@ public class LeaveRequestController {
     private void loadAllLeaveRequests() {
         data.clear();
         try {
-            URL url = new URL("http://localhost:8080/api/leave-requests");
+            URL url = new URL(ApiService.getBaseUrl()+"/leave-requests");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
@@ -125,7 +125,7 @@ public class LeaveRequestController {
         }
         data.clear();
         try {
-            URL url = new URL("http://localhost:8080/api/leave-requests/employee/" + code);
+            URL url = new URL(ApiService.getBaseUrl()+"/leave-requests/employee/" + code);
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 

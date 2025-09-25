@@ -8,7 +8,7 @@ import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
-
+import org.nishgrid.clienterp.service.ApiService;
 public class EditPayslipController {
     @FXML private TextField txtEmployeeCode, txtMonth, txtDaysPresent, txtTotalSalary, txtDeductions, txtNetSalary;
     @FXML private ComboBox<String> cbStatus;
@@ -29,7 +29,7 @@ public class EditPayslipController {
                 json.put("netSalary", new java.math.BigDecimal(txtNetSalary.getText()));
                 json.put("paymentStatus", cbStatus.getValue());
 
-                URL url = new URL("http://localhost:8080/api/payslips/" + payslip.getPayslipId());
+                URL url = new URL(ApiService.getBaseUrl()+"/payslips/" + payslip.getPayslipId());
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("PUT");
                 conn.setRequestProperty("Content-Type","application/json");

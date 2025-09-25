@@ -9,7 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.nishgrid.clienterp.dto.SalesAuditLogDTO; // Client-side DTO
 import org.nishgrid.clienterp.model.SalesAuditLog;  // JavaFX Model
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -32,7 +32,7 @@ public class SalesAuditLogController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_URL = "http://localhost:8080/api/audit-logs";
+    private final String API_URL = ApiService.getBaseUrl()+"/audit-logs";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @FXML

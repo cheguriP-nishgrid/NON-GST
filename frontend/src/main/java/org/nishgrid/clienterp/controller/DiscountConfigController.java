@@ -9,7 +9,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import org.nishgrid.clienterp.model.Discount; // Your JavaFX Model
 import org.nishgrid.clienterp.dto.DiscountDTO; // The DTO for API communication
-
+import org.nishgrid.clienterp.service.ApiService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -30,7 +30,7 @@ public class DiscountConfigController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final String API_BASE_URL = "http://localhost:8080/api/discounts";
+    private final String API_BASE_URL = ApiService.getBaseUrl()+"/discounts";
 
     @FXML
     public void initialize() {

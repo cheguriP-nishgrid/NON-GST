@@ -1,11 +1,11 @@
 {
+  "uniqueId": "bf21d95b-f022-42fd-852b-41c23f760153",
   "licenseKey": "DUMMY-1234-VALID",
-  "fullName": "John Doe",
-  "companyName": "NishGrid Pvt Ltd",
-  "emailAddress": "john.doe@nishgrid.com",
-  "startDate": "2024-08-01",
-  "endDate": "2027-08-01",
-  "uniqueId": "298ae049-adaa-4119-babc-b7558e599e1e",
+  "fullName": "Rameshwar Prasad",
+  "companyName": "Rameshwar Prasad Gupta \u0026 Sons",
+  "emailAddress": "rameshwarprasad@gmail.com",
+  "startDate": "2025-09-22",
+  "endDate": "2026-09-22",
   "systemId": "vmi2707586",
   "setupCompleted": true,
   "clientDetailsCompleted": true

@@ -1,11 +1,12 @@
 package org.nishgrid.clienterp.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 import org.nishgrid.clienterp.model.Customer;
-
 import java.time.LocalDate;
 
 @Data
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class CustomerDTO {
     private Long customerId;
     private String name;
@@ -15,7 +16,11 @@ public class CustomerDTO {
     private String gstin;
     private LocalDate createdAt;
 
-    // Helper method to convert an Entity to a DTO
+    // Helper method for frontend compatibility
+    public Long getId() {
+        return this.customerId;
+    }
+
     public static CustomerDTO fromEntity(Customer customer) {
         CustomerDTO dto = new CustomerDTO();
         dto.setCustomerId(customer.getCustomerId());

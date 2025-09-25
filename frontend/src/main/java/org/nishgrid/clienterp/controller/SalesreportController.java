@@ -10,8 +10,11 @@ import javafx.scene.control.*;
 import javafx.stage.FileChooser;
 import org.nishgrid.clienterp.dto.SalesReportDTO;
 import org.nishgrid.clienterp.model.SalesReport;
+import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.DateUtils;
 
 import java.io.File;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -19,7 +22,9 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class SalesreportController {
@@ -27,26 +32,41 @@ public class SalesreportController {
     @FXML private ComboBox<String> reportTypeFilter;
     @FXML private ComboBox<String> generateTypeBox;
     @FXML private DatePicker generateDatePicker;
+    @FXML private DatePicker generateEndDatePicker;
+    @FXML private Label endDateLabel;
     @FXML private TableView<SalesReport> reportTable;
-    @FXML private TableColumn<SalesReport, Integer> idCol;
+    @FXML private TableColumn<SalesReport, Long> idCol;
     @FXML private TableColumn<SalesReport, String> dateCol, typeCol, generatedOnCol;
-    @FXML private TableColumn<SalesReport, Number> salesCol, taxCol, discountCol;
+    @FXML private TableColumn<SalesReport, BigDecimal> salesCol, taxCol, discountCol;
     @FXML private TableColumn<SalesReport, Integer> itemsCol, customersCol;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-    private final String API_BASE_URL = "http://localhost:8080/api/reports";
+    private final String API_BASE_URL = ApiService.getBaseUrl() + "/reports";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private final DateTimeFormatter yearMonthFormatter = DateTimeFormatter.ofPattern("yyyy-MM");
 
     @FXML
     public void initialize() {
-        reportTypeFilter.setItems(FXCollections.observableArrayList("ALL", "DAILY", "MONTHLY", "YEARLY"));
-        reportTypeFilter.setValue("ALL");
-        generateTypeBox.setItems(FXCollections.observableArrayList("DAILY", "MONTHLY")); // YEARLY can be added later
-        generateTypeBox.setValue("DAILY");
+        DateUtils.restrictFutureDates(generateDatePicker);
+        DateUtils.restrictFutureDates(generateEndDatePicker);
         generateDatePicker.setValue(LocalDate.now());
 
+        generateTypeBox.setItems(FXCollections.observableArrayList(
+                "DAILY", "MONTHLY", "YEARLY", "FINANCIAL_YEAR", "CUSTOM"));
+        generateTypeBox.setValue("DAILY");
+
+        reportTypeFilter.setItems(FXCollections.observableArrayList(
+                "ALL", "DAILY", "MONTHLY", "YEARLY", "FINANCIAL_YEAR", "CUSTOM"));
+        reportTypeFilter.setValue("ALL");
+
+        setupTableColumns();
+        setupDynamicControls();
+
+        reportTypeFilter.setOnAction(e -> loadReports());
+        loadReports();
+    }
+
+    private void setupTableColumns() {
         idCol.setCellValueFactory(data -> data.getValue().reportIdProperty().asObject());
         dateCol.setCellValueFactory(data -> data.getValue().reportDateProperty());
         typeCol.setCellValueFactory(data -> data.getValue().reportTypeProperty());
@@ -57,72 +77,109 @@ public class SalesreportController {
         customersCol.setCellValueFactory(data -> data.getValue().totalCustomersProperty().asObject());
         generatedOnCol.setCellValueFactory(data -> data.getValue().generatedOnProperty());
 
-        reportTypeFilter.setOnAction(e -> loadReports());
-        loadReports();
+        formatCurrencyColumn(salesCol);
+        formatCurrencyColumn(taxCol);
+        formatCurrencyColumn(discountCol);
+    }
+
+    private void formatCurrencyColumn(TableColumn<SalesReport, BigDecimal> column) {
+        column.setCellFactory(col -> new TableCell<SalesReport, BigDecimal>() {
+            @Override
+            protected void updateItem(BigDecimal item, boolean empty) {
+                super.updateItem(item, empty);
+                if (item == null || empty) {
+                    setText(null);
+                } else {
+                    setText(String.format("%,.2f", item));
+                }
+            }
+        });
+    }
+
+    private void setupDynamicControls() {
+        endDateLabel.setVisible(false);
+        generateEndDatePicker.setVisible(false);
+        generateTypeBox.valueProperty().addListener((obs, oldVal, newVal) -> {
+            boolean isCustom = "CUSTOM".equals(newVal);
+            endDateLabel.setVisible(isCustom);
+            generateEndDatePicker.setVisible(isCustom);
+        });
     }
 
     private void loadReports() {
         String type = reportTypeFilter.getValue();
         String url = API_BASE_URL;
-        if (type != null && !type.equals("ALL")) {
+        if (type != null && !"ALL".equals(type)) {
             url += "?type=" + type;
         }
 
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(HttpResponse::body)
-                .thenAccept(body -> {
-                    try {
-                        List<SalesReportDTO> dtoList = objectMapper.readValue(body, new TypeReference<>() {});
-                        List<SalesReport> fxList = dtoList.stream().map(this::dtoToFx).collect(Collectors.toList());
-                        Platform.runLater(() -> reportTable.setItems(FXCollections.observableArrayList(fxList)));
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-                });
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
+            if (response.statusCode() == 200) {
+                try {
+                    List<SalesReportDTO> dtoList = objectMapper.readValue(response.body(), new TypeReference<>() {});
+                    List<SalesReport> fxList = dtoList.stream().map(this::dtoToFx).collect(Collectors.toList());
+                    Platform.runLater(() -> reportTable.setItems(FXCollections.observableArrayList(fxList)));
+                } catch (Exception e) {
+                    Platform.runLater(() -> showAlert("Error parsing reports: " + e.getMessage()));
+                }
+            } else {
+                Platform.runLater(() -> showAlert("Failed to load reports. Code: " + response.statusCode()));
+            }
+        }).exceptionally(ex -> {
+            Platform.runLater(() -> showAlert("Network error: " + ex.getMessage()));
+            return null;
+        });
     }
 
     @FXML
     private void handleGenerateReport() {
         String reportType = generateTypeBox.getValue();
-        LocalDate selectedDate = generateDatePicker.getValue();
+        LocalDate startDate = generateDatePicker.getValue();
+        LocalDate endDate = generateEndDatePicker.getValue();
 
-        if (selectedDate == null || reportType == null) {
-            showAlert("Please select a report type and a date.");
+        if (startDate == null || reportType == null) {
+            showAlert("Please select a report type and a start date.");
             return;
         }
 
-        String url;
-        switch (reportType.toUpperCase()) {
-            case "DAILY":
-                url = API_BASE_URL + "/generate/daily?date=" + selectedDate.toString();
-                break;
-            case "MONTHLY":
-                String yearMonth = selectedDate.format(yearMonthFormatter);
-                url = API_BASE_URL + "/generate/monthly?yearMonth=" + yearMonth;
-                break;
-            // Add a case for YEARLY when the backend is ready
-            default:
-                showAlert("Selected report type is not supported for generation yet.");
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("reportType", reportType);
+        payload.put("startDate", startDate.toString());
+
+        if ("CUSTOM".equals(reportType)) {
+            if (endDate == null) {
+                showAlert("Please select an end date for the custom range.");
                 return;
+            }
+            payload.put("endDate", endDate.toString());
         }
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(url))
-                .POST(HttpRequest.BodyPublishers.noBody())
-                .build();
+        try {
+            String jsonPayload = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(API_BASE_URL + "/generate"))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                    .build();
 
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenAccept(response -> {
-                    if (response.statusCode() == 200) {
-                        Platform.runLater(() -> {
-                            showAlert("Report for " + selectedDate + " generated successfully!");
-                            loadReports();
-                        });
-                    } else {
-                        Platform.runLater(() -> showAlert("Failed to generate report. Response: " + response.body()));
-                    }
-                });
+            httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
+                if (response.statusCode() == 200) {
+                    Platform.runLater(() -> {
+                        showAlert(reportType + " report generated successfully!");
+                        loadReports();
+                    });
+                } else {
+                    Platform.runLater(() -> showAlert("Failed to generate report. Code: " + response.statusCode()));
+                }
+            }).exceptionally(ex -> {
+                Platform.runLater(() -> showAlert("Network error: " + ex.getMessage()));
+                return null;
+            });
+
+        } catch (Exception e) {
+            showAlert("Error creating request: " + e.getMessage());
+        }
     }
 
     @FXML
@@ -133,26 +190,26 @@ public class SalesreportController {
             return;
         }
 
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(API_BASE_URL + "/" + selected.getReportId() + "/download"))
-                .GET().build();
+        String url = API_BASE_URL + "/" + selected.getReportId() + "/download";
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
-        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())
-                .thenAccept(response -> {
-                    if (response.statusCode() == 200) {
-                        Platform.runLater(() -> saveExcelFile(response.body(), selected.getReportId()));
-                    } else {
-                        Platform.runLater(() -> showAlert("Failed to download report."));
-                    }
-                });
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).thenAccept(response -> {
+            if (response.statusCode() == 200) {
+                Platform.runLater(() -> saveExcelFile(response.body(), selected.getReportId()));
+            } else {
+                Platform.runLater(() -> showAlert("Failed to download report. Code: " + response.statusCode()));
+            }
+        }).exceptionally(ex -> {
+            Platform.runLater(() -> showAlert("Network error: " + ex.getMessage()));
+            return null;
+        });
     }
 
-    private void saveExcelFile(byte[] excelData, int reportId) {
+    private void saveExcelFile(byte[] excelData, long reportId) {
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Save Report");
         fileChooser.setInitialFileName("sales_report_" + reportId + ".xlsx");
-        FileChooser.ExtensionFilter extFilter = new FileChooser.ExtensionFilter("Excel files (*.xlsx)", "*.xlsx");
-        fileChooser.getExtensionFilters().add(extFilter);
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel files (*.xlsx)", "*.xlsx"));
         File file = fileChooser.showSaveDialog(reportTable.getScene().getWindow());
 
         if (file != null) {
@@ -160,15 +217,14 @@ public class SalesreportController {
                 Files.write(file.toPath(), excelData);
                 showAlert("Report saved successfully!");
             } catch (Exception e) {
-                showAlert("Error saving file.");
-                e.printStackTrace();
+                showAlert("Error saving file: " + e.getMessage());
             }
         }
     }
 
     private SalesReport dtoToFx(SalesReportDTO dto) {
         return new SalesReport(
-                dto.getReportId().intValue(),
+                dto.getReportId(),
                 dto.getReportDate().toString(),
                 dto.getReportType(),
                 dto.getTotalSales(),
@@ -181,6 +237,8 @@ public class SalesreportController {
     }
 
     private void showAlert(String msg) {
-        new Alert(Alert.AlertType.INFORMATION, msg).showAndWait();
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, msg);
+        alert.setHeaderText(null);
+        alert.showAndWait();
     }
 }

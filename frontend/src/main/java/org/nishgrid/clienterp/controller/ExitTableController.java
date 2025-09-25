@@ -21,7 +21,7 @@ import java.net.URL;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Scanner;
-
+import org.nishgrid.clienterp.service.ApiService;
 public class ExitTableController {
 
     @FXML private TableView<EmployeeExit> exitTableView;
@@ -39,7 +39,7 @@ public class ExitTableController {
     private final ObservableList<EmployeeExit> exitList = FXCollections.observableArrayList();
     private void fetchExitData() {
         try {
-            URL url = new URL("http://localhost:8080/api/exits");
+            URL url = new URL(ApiService.getBaseUrl()+"/exits");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
 
@@ -142,7 +142,7 @@ public class ExitTableController {
         }
 
         try {
-            URL url = new URL("http://localhost:8080/api/exit/" + selected.getId());
+            URL url = new URL(ApiService.getBaseUrl()+"/exit/" + selected.getId());
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("DELETE");
 

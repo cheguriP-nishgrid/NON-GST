@@ -15,11 +15,11 @@
             <padding><Insets top="15" right="15" bottom="15" left="15"/></padding>
 
             <GridPane hgap="10" vgap="10">
-                <Label text="Employee ID:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                <TextField fx:id="employeeIdField" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                <Label text="Employee:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="employeeComboBox" prefWidth="200" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                <Label text="Invoice ID:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                <TextField fx:id="invoiceIdField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                <Label text="Invoice:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                <ComboBox fx:id="invoiceComboBox" prefWidth="200" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
                 <Label text="Commission Rate (% or ₹):" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
                 <TextField fx:id="rateField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>

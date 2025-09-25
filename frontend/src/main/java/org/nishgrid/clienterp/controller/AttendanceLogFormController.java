@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import org.nishgrid.clienterp.service.ApiService;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -18,9 +19,10 @@ import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-public class AttendanceLogFormController {
+public class
+AttendanceLogFormController {
 
-    // FXML fields for the FORM, not the table
+
     @FXML private TextField employeeCodeField;
     @FXML private DatePicker datePicker;
     @FXML private TextField checkInTimeField;
@@ -83,15 +85,13 @@ public class AttendanceLogFormController {
         sendPostRequest(jsonPayload);
     }
 
-    /**
-     * Sends the data to your Spring Boot backend API.
-     */
+
     private void sendPostRequest(String jsonPayload) {
         Task<Void> task = new Task<>() {
             @Override
             protected Void call() {
                 try {
-                    URL url = new URL("http://localhost:8080/api/attendance"); // POST endpoint
+                    URL url = new URL(ApiService.getBaseUrl()+"/attendance"); // POST endpoint
                     HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                     conn.setRequestMethod("POST");
                     conn.setRequestProperty("Content-Type", "application/json");

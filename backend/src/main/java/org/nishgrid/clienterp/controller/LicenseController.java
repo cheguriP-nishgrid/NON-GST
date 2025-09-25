@@ -20,20 +20,15 @@ public class LicenseController {
 
     @PostMapping("/validate")
     public ResponseEntity<LicenseResponse> validate(@RequestBody LicenseRequest request) {
-        if (!"vmi2707586".equals(request.getSystemId())) {
-            LicenseResponse invalid = new LicenseResponse();
-            invalid.setValid(false);
-            invalid.setMessage("Invalid system ID.");
-            return ResponseEntity.ok(invalid);
-        }
-
-        LicenseResponse response = licenseApiService.validateAndSaveLicense(request.getClientId(), request.getLicenseKey());
-
+        LicenseResponse response = licenseApiService.validateAndSaveLicense(
+                request.getClientId(),
+                request.getLicenseKey(),
+                request.getSystemId()
+        );
         if (response.isValid()) {
             response.setMessage("License valid. Redirect to client form.");
-            response.setRedirectUrl("/client-form"); // Change to actual frontend URL
+            response.setRedirectUrl("/client-form");
         }
-
         return ResponseEntity.ok(response);
     }
 
@@ -44,30 +39,48 @@ public class LicenseController {
                 updatedLicense.getLicenseKey(),
                 updatedLicense.getSystemId()
         );
-
         return response != null ? ResponseEntity.ok(response) : ResponseEntity.notFound().build();
     }
+
     @GetMapping("/prefill")
-    public ResponseEntity<LicenseResponse> prefillLicenseData(@RequestParam("licenseKey") String licenseKey) {
+    public ResponseEntity<LicenseResponse> prefillLicenseData(@RequestParam(name = "licenseKey") String licenseKey) {
         LicenseResponse response = licenseApiService.getLicenseDetailsByKey(licenseKey);
         return response != null ? ResponseEntity.ok(response) : ResponseEntity.notFound().build();
     }
 
     @GetMapping("/details")
-    public ResponseEntity<LicenseResponse> getLicense(@RequestParam String uniqueId) {
+    public ResponseEntity<LicenseResponse> getLicense(@RequestParam(name = "uniqueId") String uniqueId) {
         LicenseResponse response = licenseApiService.getLicenseDetails(uniqueId);
         return response != null ? ResponseEntity.ok(response) : ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/expired")
-    public boolean isExpired(@RequestParam String uniqueId) {
-        return licenseApiService.isLicenseExpired(uniqueId);
-    }
-
-    // ✅ NEW: Save client details form
     @PostMapping("/client/save")
     public ResponseEntity<String> saveClientForm(@RequestBody @Valid ClientDetails clientDetails) {
         String result = licenseApiService.saveClientDetails(clientDetails);
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/details/{uniqueId}")
+    public ResponseEntity<LicenseResponse> getLicenseDetails(@PathVariable("uniqueId") String uniqueId) {
+        LicenseResponse licenseDetails = licenseApiService.getLicenseDetails(uniqueId);
+        return licenseDetails != null ? ResponseEntity.ok(licenseDetails) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/by-key/{licenseKey}")
+    public ResponseEntity<LicenseResponse> getByLicenseKey(@PathVariable("licenseKey") String licenseKey) {
+        LicenseResponse response = licenseApiService.getLicenseDetailsByKey(licenseKey);
+        return response != null ? ResponseEntity.ok(response) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/by-id/{uniqueId}")
+    public ResponseEntity<LicenseResponse> getByUniqueId(@PathVariable("uniqueId") String uniqueId) {
+        LicenseResponse response = licenseApiService.getLicenseDetails(uniqueId);
+        return response != null ? ResponseEntity.ok(response) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/expired/{uniqueId}")
+    public ResponseEntity<Boolean> isExpired(@PathVariable("uniqueId") String uniqueId) {
+        boolean expired = licenseApiService.isLicenseExpired(uniqueId);
+        return ResponseEntity.ok(expired);
     }
 }

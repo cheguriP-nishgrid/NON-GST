@@ -8,9 +8,9 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.nishgrid.clienterp.model.LicenseResponse;
-import org.nishgrid.clienterp.service.LicenseApiService;
 import org.nishgrid.clienterp.util.ConfigManager;
 import org.nishgrid.clienterp.util.SystemInfo;
+import org.nishgrid.clienterp.service.LicenseApiService;
 
 public class LicenseKeyController {
 
@@ -62,20 +62,21 @@ public class LicenseKeyController {
 
     private void openClientDetailsForm(LicenseResponse response) {
         try {
-            ConfigManager config = new ConfigManager();
+            // ✅ Use singleton instance
+            ConfigManager config = ConfigManager.getInstance();
             String currentSystemId = SystemInfo.getSystemId();
             String storedSystemId = config.getSystemId();
 
-            // 🔐 First check system ID validity BEFORE saving
+            // Check system ID validity BEFORE saving
             if (storedSystemId != null && !storedSystemId.equals(currentSystemId)) {
                 showAlert("⚠️ This license is not valid on this system.\nPlease contact NishGrid.");
                 return;
             }
 
-            // ✅ Now save license to config.json
+            // Save license to config.json
             config.saveLicenseDetails(response, currentSystemId, true);
 
-            // 👇 Load appropriate screen
+            // Load appropriate screen
             boolean clientFormCompleted = config.isClientDetailsCompleted();
 
             FXMLLoader loader = new FXMLLoader(getClass().getResource(
@@ -90,7 +91,7 @@ public class LicenseKeyController {
 
             if (!clientFormCompleted) {
                 ClientDetailsController controller = loader.getController();
-                controller.setLicenseResponse(response); // ✅ Pass it to prefill fields
+                controller.setLicenseResponse(response); // Pass license to prefill fields
             }
 
             Stage currentStage = (Stage) licenseKeyField.getScene().getWindow();
@@ -101,5 +102,4 @@ public class LicenseKeyController {
             showAlert("❌ Failed to open the next screen.\nDetails: " + e.getMessage());
         }
     }
-
 }

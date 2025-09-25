@@ -17,6 +17,7 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.nishgrid.clienterp.model.LicenseResponse;
 import org.nishgrid.clienterp.util.ConfigManager;
+import org.nishgrid.clienterp.service.ApiService;
 
 import java.io.File;
 import java.net.URI;
@@ -55,16 +56,15 @@ public class ClientDetailsController {
             if (!newFocus) handleFetchGeoLocation();
         });
 
-        // ✅ Load license response without isValid() check
         Platform.runLater(() -> {
-            ConfigManager configManager = new ConfigManager();
+            ConfigManager configManager = ConfigManager.getInstance();
             LicenseResponse savedLicense = configManager.getSavedLicenseDetails();
 
-            if (savedLicense != null) {
+            if (savedLicense != null && savedLicense.getLicenseKey() != null && !savedLicense.getLicenseKey().isBlank()) {
                 System.out.println("Restoring license: " + new Gson().toJson(savedLicense));
                 setLicenseResponse(savedLicense);
             } else {
-                System.out.println("No saved license found.");
+                System.out.println("No saved license found or license key missing.");
             }
         });
     }
@@ -95,7 +95,7 @@ public class ClientDetailsController {
     }
 
     private void loadCountries() {
-        String url = "http://localhost:8080/api/geonames/countries";
+        String url = ApiService.getBaseUrl()+"/geonames/countries";
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
@@ -114,7 +114,6 @@ public class ClientDetailsController {
                                 public String toString(Map<String, Object> object) {
                                     return object == null ? "" : (String) object.get("countryName");
                                 }
-
                                 public Map<String, Object> fromString(String string) { return null; }
                             });
 
@@ -130,7 +129,7 @@ public class ClientDetailsController {
     }
 
     private void loadStates(int countryGeonameId) {
-        String url = String.format("http://localhost:8080/api/geonames/states?countryGeonameId=%d", countryGeonameId);
+        String url = String.format(ApiService.getBaseUrl()+"/geonames/states?countryGeonameId=%d", countryGeonameId);
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
 
@@ -149,7 +148,6 @@ public class ClientDetailsController {
                                 public String toString(Map<String, Object> object) {
                                     return object == null ? "" : (String) object.get("name");
                                 }
-
                                 public Map<String, Object> fromString(String string) { return null; }
                             });
                         });
@@ -166,7 +164,7 @@ public class ClientDetailsController {
         if (pincode.isEmpty() || selectedCountry == null) return;
 
         String countryCode = (String) selectedCountry.get("countryCode");
-        String url = String.format("http://localhost:8080/api/geonames/postalcode?postalCode=%s&countryCode=%s", pincode, countryCode);
+        String url = String.format(ApiService.getBaseUrl()+"/geonames/postalcode?postalCode=%s&countryCode=%s", pincode, countryCode);
 
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
@@ -239,7 +237,7 @@ public class ClientDetailsController {
 
             HttpClient client = HttpClient.newHttpClient();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create("http://localhost:8080/api/clients"))
+                    .uri(URI.create(ApiService.getBaseUrl()+"/clients"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
@@ -247,12 +245,15 @@ public class ClientDetailsController {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 200 || response.statusCode() == 201) {
-                ConfigManager config = new ConfigManager();
-                config.markSetupCompleted(true);
+                ConfigManager config = ConfigManager.getInstance();
+
+                // ✅ Mark client details completed
                 config.saveClientDetails(true);
+                config.markSetupCompleted(true);
 
                 if (licenseResponse != null) {
-                    config.saveLicenseDetails(licenseResponse, licenseResponse.getSystemId(), true);
+                    // Preserve clientDetailsCompleted = true
+                    config.saveLicenseDetails(licenseResponse, licenseResponse.getSystemId(), true, true);
                 }
 
                 Platform.runLater(() -> {
@@ -309,7 +310,6 @@ public class ClientDetailsController {
         if (stateComboBox.getValue() == null) return showValidation("State is required");
         if (pincodeField.getText().isBlank()) return showValidation("Pincode is required");
         if (adminPasswordField.getText().isBlank()) return showValidation("Admin Password is required");
-
         return true;
     }
 

@@ -5,8 +5,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface CustomerKycRepository extends JpaRepository<CustomerKyc, Long> {
-
-
-    Optional<CustomerKyc> findByCustomerCustomerId(Long customerId);
-
+    Optional<CustomerKyc> findByCustomer_CustomerId(Long customerId);
+    void deleteByCustomer_CustomerId(Long customerId);
 }

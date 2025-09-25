@@ -1,6 +1,7 @@
 package org.nishgrid.clienterp.model;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 
 @Entity
@@ -15,13 +16,16 @@ public class CustomerKyc {
     @JoinColumn(name = "customer_id", nullable = false, unique = true)
     private Customer customer;
 
+    @Pattern(regexp = "[A-Z]{5}[0-9]{4}[A-Z]{1}", message = "Invalid PAN card number format")
+    @Column(nullable = false)
     private String panNumber;
+
+    @Column(nullable = false)
     private String aadhaarNumber;
-    private String photoPath; // Path to the stored image file
+
+    private String photoPath;
     private String verifiedBy;
     private LocalDateTime verifiedOn;
-
-    @Column(columnDefinition = "TEXT")
     private String remarks;
 
     public Long getKycId() {

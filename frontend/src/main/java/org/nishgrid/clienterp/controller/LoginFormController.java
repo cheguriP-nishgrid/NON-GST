@@ -8,8 +8,9 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.event.ActionEvent;
 
-import java.awt.event.ActionEvent;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -27,6 +28,8 @@ public class LoginFormController {
     @FXML private Label dateLabel;
     @FXML private Label timeLabel;
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     public void initialize() {
         updateDateTime();
     }
@@ -38,8 +41,6 @@ public class LoginFormController {
         dateLabel.setText("Date: " + now.format(dateFormat));
         timeLabel.setText("Time: " + now.format(timeFormat));
     }
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @FXML
     private void handleLogin() {
@@ -54,7 +55,7 @@ public class LoginFormController {
         Map<String, String> payload = Map.of("email", email, "password", password);
 
         try {
-            Map<String, Object> response = postRequest("http://localhost:8080/api/login", payload);
+            Map<String, Object> response = postRequest("https://client-nishgrid.co.in/api/login", payload);
 
             String status = (String) response.get("status");
             String message = (String) response.get("message");
@@ -62,10 +63,10 @@ public class LoginFormController {
             if ("SUCCESS".equalsIgnoreCase(status)) {
                 setMessage(message, "green");
 
-                // ✅ Open single dashboard
+                // Open dashboard
                 openDashboard("/fxml/Admin1Dashboard.fxml", "Dashboard");
 
-                // ✅ Close login window
+                // Close login window
                 Stage currentStage = (Stage) loginButton.getScene().getWindow();
                 currentStage.close();
 
@@ -98,32 +99,47 @@ public class LoginFormController {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
             Scene scene = new Scene(loader.load());
+
             Stage stage = new Stage();
             stage.setTitle(title);
+
+            // Safe icon loading
+            InputStream iconStream = getClass().getResourceAsStream("/images/logo.png");
+            if (iconStream != null) {
+                stage.getIcons().add(new javafx.scene.image.Image(iconStream));
+            } else {
+                System.err.println("Dashboard icon not found! Please place /images/logo.png in resources.");
+            }
+
             stage.setScene(scene);
+            stage.initStyle(StageStyle.DECORATED); // normal window panel
+            stage.setResizable(true);
+            stage.setWidth(1200);
+            stage.setHeight(700);
+            stage.centerOnScreen();
             stage.show();
+
         } catch (Exception ex) {
             ex.printStackTrace();
             setMessage("Error opening dashboard: " + ex.getMessage(), "red");
         }
     }
+
     @FXML
     private void handleCloseApp() {
         Platform.exit();
     }
+
     private void setMessage(String msg, String color) {
         messageLabel.setText(msg);
         messageLabel.setStyle("-fx-text-fill: " + color + ";");
     }
-    @FXML
-    private void handleForgotPassword() {
-        // Open forgot password dialog or screen
-    }
 
     @FXML
-    private void handleSignInClick() {
-        // Open forgot password dialog or screen
-    }
+    private void handleForgotPassword() { /* implement if needed */ }
+
+    @FXML
+    private void handleSignInClick() { /* implement if needed */ }
 
     @FXML
     private void handleMinimize(ActionEvent event) {

@@ -6,20 +6,25 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.util.StringConverter;
+import org.nishgrid.clienterp.dto.EmployeeSelectionDTO;
+import org.nishgrid.clienterp.dto.InvoiceSelectionDTO;
 import org.nishgrid.clienterp.dto.SalesCommissionDTO;
 import org.nishgrid.clienterp.model.SalesCommission;
+import org.nishgrid.clienterp.service.ApiService;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class SalesCommissionController {
 
-    @FXML private TextField employeeIdField, invoiceIdField, rateField, amountField;
+    @FXML private TextField rateField, amountField;
+    @FXML private ComboBox<EmployeeSelectionDTO> employeeComboBox;
+    @FXML private ComboBox<InvoiceSelectionDTO> invoiceComboBox;
     @FXML private TableView<SalesCommission> commissionTable;
     @FXML private TableColumn<SalesCommission, Number> commissionIdCol;
     @FXML private TableColumn<SalesCommission, String> employeeNameCol, invoiceNoCol, rateCol;
@@ -27,7 +32,9 @@ public class SalesCommissionController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final String API_BASE_URL = "http://localhost:8080/api/commissions";
+    private final String API_BASE_URL = ApiService.getBaseUrl() + "/commissions";
+    private final String EMPLOYEES_API_URL = ApiService.getBaseUrl() + "/employees/selection";
+    private final String INVOICES_API_URL = ApiService.getBaseUrl() + "/invoices/selection";
 
     @FXML
     public void initialize() {
@@ -43,7 +50,55 @@ public class SalesCommissionController {
                         populateForm(newSelection);
                     }
                 });
+
+        configureComboBoxes();
+        loadEmployees();
+        loadInvoices();
         loadCommissions();
+    }
+
+    private void configureComboBoxes() {
+        employeeComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(EmployeeSelectionDTO employee) {
+                return employee == null ? "" : employee.getName();
+            }
+            @Override
+            public EmployeeSelectionDTO fromString(String string) { return null; }
+        });
+
+        invoiceComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(InvoiceSelectionDTO invoice) {
+                return invoice == null ? "" : invoice.getInvoiceNo();
+            }
+            @Override
+            public InvoiceSelectionDTO fromString(String string) { return null; }
+        });
+    }
+
+    private void loadEmployees() {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(EMPLOYEES_API_URL)).GET().build();
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(HttpResponse::body)
+                .thenAccept(body -> {
+                    try {
+                        List<EmployeeSelectionDTO> employees = objectMapper.readValue(body, new TypeReference<>() {});
+                        Platform.runLater(() -> employeeComboBox.setItems(FXCollections.observableArrayList(employees)));
+                    } catch (Exception e) { e.printStackTrace(); }
+                });
+    }
+
+    private void loadInvoices() {
+        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(INVOICES_API_URL)).GET().build();
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(HttpResponse::body)
+                .thenAccept(body -> {
+                    try {
+                        List<InvoiceSelectionDTO> invoices = objectMapper.readValue(body, new TypeReference<>() {});
+                        Platform.runLater(() -> invoiceComboBox.setItems(FXCollections.observableArrayList(invoices)));
+                    } catch (Exception e) { e.printStackTrace(); }
+                });
     }
 
     private void loadCommissions() {
@@ -125,30 +180,56 @@ public class SalesCommissionController {
     }
 
     private SalesCommissionDTO createDtoFromForm() {
+        EmployeeSelectionDTO selectedEmployee = employeeComboBox.getSelectionModel().getSelectedItem();
+        InvoiceSelectionDTO selectedInvoice = invoiceComboBox.getSelectionModel().getSelectedItem();
+
+        if (selectedEmployee == null) {
+            showAlert("Invalid Input", "Please select an employee.");
+            return null;
+        }
+        if (selectedInvoice == null) {
+            showAlert("Invalid Input", "Please select an invoice.");
+            return null;
+        }
+
         try {
             SalesCommissionDTO dto = new SalesCommissionDTO();
-            dto.setEmployeeId(Integer.parseInt(employeeIdField.getText()));
-            dto.setInvoiceId(Long.parseLong(invoiceIdField.getText()));
+            dto.setEmployeeId(selectedEmployee.getId());
+            dto.setInvoiceId(selectedInvoice.getId());
             dto.setCommissionRate(rateField.getText());
             dto.setAmountTotal(Double.parseDouble(amountField.getText()));
             return dto;
         } catch (NumberFormatException e) {
-            showAlert("Invalid Input", "Employee ID, Invoice ID, and Amount must be valid numbers.");
+            showAlert("Invalid Input", "Amount must be a valid number.");
             return null;
         }
     }
 
     private void populateForm(SalesCommission commission) {
-        employeeIdField.setText(String.valueOf(commission.getEmployeeId()));
-        invoiceIdField.setText(String.valueOf(commission.getInvoiceId()));
+        findAndSelectItemEmployee(employeeComboBox, commission.getEmployeeId());
+        findAndSelectItemInvoice(invoiceComboBox, commission.getInvoiceId());
         rateField.setText(commission.commissionRateProperty().get());
         amountField.setText(String.valueOf(commission.amountTotalProperty().get()));
     }
 
+    private void findAndSelectItemEmployee(ComboBox<EmployeeSelectionDTO> comboBox, Integer id) {
+        comboBox.getItems().stream()
+                .filter(item -> item.getId().equals(id))
+                .findFirst()
+                .ifPresent(comboBox.getSelectionModel()::select);
+    }
+
+    private void findAndSelectItemInvoice(ComboBox<InvoiceSelectionDTO> comboBox, Integer id) {
+        comboBox.getItems().stream()
+                .filter(item -> item.getId().equals(Long.valueOf(id)))
+                .findFirst()
+                .ifPresent(comboBox.getSelectionModel()::select);
+    }
+
     private void clearForm() {
         commissionTable.getSelectionModel().clearSelection();
-        employeeIdField.clear();
-        invoiceIdField.clear();
+        employeeComboBox.getSelectionModel().clearSelection();
+        invoiceComboBox.getSelectionModel().clearSelection();
         rateField.clear();
         amountField.clear();
     }

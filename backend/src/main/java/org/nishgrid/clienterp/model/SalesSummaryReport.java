@@ -1,26 +1,42 @@
 package org.nishgrid.clienterp.model;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "sales_summary_reports")
 public class SalesSummaryReport {
+
+    public enum ReportType {
+        DAILY,
+        MONTHLY,
+        YEARLY,
+        FINANCIAL_YEAR,
+        CUSTOM
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long reportId;
+
     private LocalDate reportDate;
+
     @Enumerated(EnumType.STRING)
     private ReportType reportType;
-    private Double totalSales;
-    private Double totalTax;
-    private Double totalDiscount;
-    private Integer totalItemsSold;
-    private Integer totalCustomers;
-    private LocalDateTime generatedOn;
 
-    public enum ReportType { DAILY, MONTHLY, YEARLY }
+    @Column(precision = 19, scale = 4)
+    private BigDecimal totalSales;
+
+    @Column(precision = 19, scale = 4)
+    private BigDecimal totalTax;
+
+    @Column(precision = 19, scale = 4)
+    private BigDecimal totalDiscount;
+
+    private int totalItemsSold;
+    private int totalCustomers;
+    private LocalDateTime generatedOn;
 
     public Long getReportId() {
         return reportId;
@@ -46,43 +62,43 @@ public class SalesSummaryReport {
         this.reportType = reportType;
     }
 
-    public Double getTotalSales() {
+    public BigDecimal getTotalSales() {
         return totalSales;
     }
 
-    public void setTotalSales(Double totalSales) {
+    public void setTotalSales(BigDecimal totalSales) {
         this.totalSales = totalSales;
     }
 
-    public Double getTotalTax() {
+    public BigDecimal getTotalTax() {
         return totalTax;
     }
 
-    public void setTotalTax(Double totalTax) {
+    public void setTotalTax(BigDecimal totalTax) {
         this.totalTax = totalTax;
     }
 
-    public Double getTotalDiscount() {
+    public BigDecimal getTotalDiscount() {
         return totalDiscount;
     }
 
-    public void setTotalDiscount(Double totalDiscount) {
+    public void setTotalDiscount(BigDecimal totalDiscount) {
         this.totalDiscount = totalDiscount;
     }
 
-    public Integer getTotalItemsSold() {
+    public int getTotalItemsSold() {
         return totalItemsSold;
     }
 
-    public void setTotalItemsSold(Integer totalItemsSold) {
+    public void setTotalItemsSold(int totalItemsSold) {
         this.totalItemsSold = totalItemsSold;
     }
 
-    public Integer getTotalCustomers() {
+    public int getTotalCustomers() {
         return totalCustomers;
     }
 
-    public void setTotalCustomers(Integer totalCustomers) {
+    public void setTotalCustomers(int totalCustomers) {
         this.totalCustomers = totalCustomers;
     }
 

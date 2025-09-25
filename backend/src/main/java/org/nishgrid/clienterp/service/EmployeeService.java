@@ -1,80 +1,161 @@
 package org.nishgrid.clienterp.service;
 
 import jakarta.transaction.Transactional;
+import org.nishgrid.clienterp.dto.EmployeeIdCardDTO;
+import org.nishgrid.clienterp.dto.EmployeeRegistrationRequest;
+import org.nishgrid.clienterp.dto.EmployeeSelectionDTO;
+import org.nishgrid.clienterp.exception.ResourceNotFoundException;
 import org.nishgrid.clienterp.model.Employee;
+import org.nishgrid.clienterp.model.SalaryStructure;
 import org.nishgrid.clienterp.repository.EmployeeRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.nishgrid.clienterp.repository.SalaryStructureRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class EmployeeService {
 
-    @Autowired
-    private EmployeeRepository repository;
+    private final EmployeeRepository employeeRepository;
+    private final SalaryStructureRepository salaryStructureRepository;
 
-    public Employee saveEmployee(Employee employee) {
-        if (repository.existsByEmployeeCode(employee.getEmployeeCode())) {
-            throw new IllegalArgumentException("Employee code already exists");
+    public EmployeeService(EmployeeRepository employeeRepository, SalaryStructureRepository salaryStructureRepository) {
+        this.employeeRepository = employeeRepository;
+        this.salaryStructureRepository = salaryStructureRepository;
+    }
+
+    @Transactional
+    public Employee registerNewEmployee(EmployeeRegistrationRequest request) {
+        String employeeCode = generateNextEmployeeCode();
+        if (employeeRepository.existsByEmployeeCode(employeeCode)) {
+            throw new IllegalArgumentException("Generated Employee code already exists. Please try again.");
         }
-        return repository.save(employee);
+
+        Employee employee = new Employee();
+        mapDtoToEmployee(request, employee);
+        employee.setEmployeeCode(employeeCode);
+
+        Employee savedEmployee = employeeRepository.save(employee);
+
+        SalaryStructure salary = createSalaryStructure(request, savedEmployee);
+        salaryStructureRepository.save(salary);
+
+        return savedEmployee;
     }
 
+    @Transactional
+    public Employee updateEmployee(Integer id, EmployeeRegistrationRequest request) {
+        Employee existingEmployee = findEmployeeById(id);
+        mapDtoToEmployee(request, existingEmployee);
 
-    public String generateNextEmployeeCode() {
-        long count = repository.count() + 1;
-        return String.format("Emp-%02d", count);
+        SalaryStructure salary = salaryStructureRepository.findByEmployee_EmployeeId(id)
+                .orElse(new SalaryStructure());
+
+        updateSalaryStructure(salary, request, existingEmployee);
+        salaryStructureRepository.save(salary);
+
+        return employeeRepository.save(existingEmployee);
     }
-
 
     public List<Employee> getAllEmployees() {
-        return repository.findAll();
+        return employeeRepository.findAll();
     }
 
-    // New service method for searching
+    public List<EmployeeSelectionDTO> getAllEmployeesForSelection() {
+        return employeeRepository.findAll().stream()
+                .map(emp -> new EmployeeSelectionDTO(emp.getEmployeeId(), emp.getFullName()))
+                .collect(Collectors.toList());
+    }
+
+    public Employee findEmployeeById(Integer id) {
+        return employeeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with ID: " + id));
+    }
+
+    public Employee findEmployeeByCode(String employeeCode) {
+        return employeeRepository.findByEmployeeCode(employeeCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Employee not found with code: " + employeeCode));
+    }
+
     public List<Employee> searchEmployees(String query) {
         if (query == null || query.trim().isEmpty()) {
             return List.of();
         }
-        return repository.searchEmployees(query);
+        return employeeRepository.searchEmployees(query);
     }
 
-    public Optional<Employee> getEmployeeById(Integer id) {
-        return repository.findById(id);
-    }
-
-    public Employee updateEmployee(Integer id, Employee updatedEmployee) {
-        return repository.findById(id).map(existing -> {
-            // You can selectively update fields here:
-            existing.setFullName(updatedEmployee.getFullName());
-            existing.setGender(updatedEmployee.getGender());
-            existing.setDob(updatedEmployee.getDob());
-            existing.setDoj(updatedEmployee.getDoj());
-            existing.setDepartment(updatedEmployee.getDepartment());
-            existing.setDesignation(updatedEmployee.getDesignation());
-            existing.setMobileNumber1(updatedEmployee.getMobileNumber1());
-            existing.setMobileNumber2(updatedEmployee.getMobileNumber2());
-            existing.setEmail(updatedEmployee.getEmail());
-            existing.setAadhaarNumber(updatedEmployee.getAadhaarNumber());
-            existing.setPanCardNumber(updatedEmployee.getPanCardNumber());
-            existing.setAadhaarCardDocument(updatedEmployee.getAadhaarCardDocument());
-            existing.setPanCardDocument(updatedEmployee.getPanCardDocument());
-            existing.setAddress(updatedEmployee.getAddress());
-            existing.setStatus(updatedEmployee.getStatus());
-            existing.setPhoto(updatedEmployee.getPhoto());
-            existing.setFingerPrint(updatedEmployee.getFingerPrint());
-            return repository.save(existing);
-        }).orElseThrow(() -> new IllegalArgumentException("Employee not found with ID: " + id));
+    public EmployeeIdCardDTO getEmployeeIdCardData(String employeeCode) {
+        Employee employee = findEmployeeByCode(employeeCode);
+        return new EmployeeIdCardDTO(
+                employee.getEmployeeCode(),
+                employee.getFullName(),
+                employee.getDesignation(),
+                employee.getDepartment(),
+                employee.getEmail(),
+                String.valueOf(employee.getMobileNumber1()),
+                employee.getPhoto(),
+                employee.getDoj().toString()
+        );
     }
 
     @Transactional
     public void deleteEmployee(Integer id) {
-        // 1. Check if the employee exists before trying to delete
-        if (!repository.existsById(id)) {
-            throw new IllegalArgumentException("Employee not found with ID: " + id);
+        if (!employeeRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Employee not found with ID: " + id);
         }
+        salaryStructureRepository.deleteByEmployee_EmployeeId(id);
+        employeeRepository.deleteById(id);
+    }
 
+    private String generateNextEmployeeCode() {
+        long count = employeeRepository.count() + 1;
+        return String.format("Emp-%02d", count);
+    }
+
+    private void mapDtoToEmployee(EmployeeRegistrationRequest request, Employee employee) {
+        employee.setFullName(request.getFullName());
+        employee.setGender(request.getGender());
+        employee.setDob(request.getDob());
+        employee.setDoj(request.getDoj());
+        employee.setDepartment(request.getDepartment());
+        employee.setDesignation(request.getDesignation());
+        employee.setMobileNumber1(Long.valueOf(request.getMobileNumber1()));
+        employee.setMobileNumber2(Long.valueOf(request.getMobileNumber2()));
+        employee.setEmail(request.getEmail());
+        employee.setAadhaarNumber(Long.valueOf(request.getAadhaarNumber()));
+        employee.setPanCardNumber(request.getPanCardNumber());
+        employee.setAadhaarCardDocument(request.getAadhaarCardDocument());
+        employee.setPanCardDocument(request.getPanCardDocument());
+        employee.setAddress(request.getAddress());
+        employee.setStatus(request.getStatus());
+        employee.setPhoto(request.getPhoto());
+        employee.setFingerPrint(request.getFingerPrint());
+    }
+
+    private SalaryStructure createSalaryStructure(EmployeeRegistrationRequest request, Employee employee) {
+        SalaryStructure salary = new SalaryStructure();
+        updateSalaryStructure(salary, request, employee);
+        return salary;
+    }
+
+    private void updateSalaryStructure(SalaryStructure salary, EmployeeRegistrationRequest request, Employee employee) {
+        BigDecimal totalSalary = request.getBasicSalary()
+                .add(request.getHra())
+                .add(request.getOtherAllowances())
+                .subtract(request.getPfDeduction())
+                .subtract(request.getEsiDeduction())
+                .subtract(request.getTdsDeduction());
+
+        salary.setEmployee(employee);
+        salary.setBasicSalary(request.getBasicSalary());
+        salary.setHra(request.getHra());
+        salary.setOtherAllowances(request.getOtherAllowances());
+        salary.setPfDeduction(request.getPfDeduction());
+        salary.setEsiDeduction(request.getEsiDeduction());
+        salary.setTdsDeduction(request.getTdsDeduction());
+        salary.setTotalSalary(totalSalary);
+        salary.setYearSalary(totalSalary.multiply(BigDecimal.valueOf(12)));
     }
 }
