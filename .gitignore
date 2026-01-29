@@ -1,0 +1,22 @@
+# Java / Maven
+target/
+*.jar
+*.war
+*.ear
+
+# IntelliJ / IDEA
+.idea/
+*.iml
+out/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+
+# Runtime / libs
+lib/
+runtime/
+
+# Logs
+*.log
