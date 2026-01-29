@@ -38,7 +38,7 @@ public class MainApp extends Application {
             loader = new FXMLLoader(getClass().getResource("/fxml/client_details.fxml"));
             primaryStage.setTitle("Client Form");
         } else {
-            loader = new FXMLLoader(getClass().getResource("/fxml/login_form.fxml"));
+            loader = new FXMLLoader(getClass().getResource("/fxml/Admin1DashBoard.fxml"));
             primaryStage.setTitle("Login");
         }
 
