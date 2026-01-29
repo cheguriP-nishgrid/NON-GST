@@ -11,5 +11,10 @@
         <module name="frontend" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="Launcher" target="21" />
+      <module name="launcher" target="21" />
+      <module name="updater" target="21" />
+    </bytecodeTargetLevel>
   </component>
 </project>

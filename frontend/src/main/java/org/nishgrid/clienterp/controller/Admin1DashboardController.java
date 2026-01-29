@@ -6,6 +6,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -19,11 +20,13 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.nishgrid.clienterp.model.LicenseResponse;
-import org.nishgrid.clienterp.util.ConfigManager;
+import org.nishgrid.clienterp.util.AuthContext;
+import org.nishgrid.clienterp.service.ApiService;
 
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -40,6 +43,16 @@ public class Admin1DashboardController {
 
     private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private PauseTransition inactivityTimer;
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = createMapper();
+    private final ApiService apiService = new ApiService();
+
+    private static ObjectMapper createMapper() {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        return mapper;
+    }
 
     @FXML
     public void initialize() {
@@ -76,60 +89,87 @@ public class Admin1DashboardController {
     }
 
     private void loadClientDetailsFromAPI() {
-        String licenseKey = ConfigManager.getInstance().getLicenseKey();
-        if (licenseKey == null || licenseKey.isBlank()) {
-            showLicenseError("License key missing. Please enter a valid key.");
+        if (!AuthContext.isAuthenticated()) {
+            showLicenseError("Authentication missing. Please log in.");
             return;
         }
 
-        new Thread(() -> {
-            try {
-                URL url = new URL("https://client-nishgrid.co.in/api/license/by-key/" + licenseKey);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("GET");
-                conn.setRequestProperty("Accept", "application/json");
-                conn.connect();
+        Task<LicenseResponse> loadTask = new Task<>() {
+            @Override
+            protected LicenseResponse call() throws Exception {
+                HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
+                        .uri(URI.create(ApiService.getBaseUrl() + "/clients/my-details"))
+                        .header("Accept", "application/json")
+                        .GET()
+                        .build();
 
-                int responseCode = conn.getResponseCode();
-                if (responseCode != 200) {
-                    showLicenseError("Failed to fetch license details. Response: " + responseCode);
-                    return;
+                HttpResponse<String> httpResponse = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+                if (httpResponse.statusCode() != 200) {
+                    throw new RuntimeException("Failed to fetch dashboard details. Response: " + httpResponse.statusCode());
                 }
 
-                InputStream inputStream = conn.getInputStream();
-                ObjectMapper mapper = new ObjectMapper();
-                mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-                LicenseResponse response = mapper.readValue(inputStream, LicenseResponse.class);
-
-                if (!response.isValid()) {
-                    showLicenseError("License not valid on this system. Contact NishGrid.");
-                    return;
-                }
-
-                Platform.runLater(() -> updateDashboard(response));
-
-            } catch (Exception e) {
-                e.printStackTrace();
-                showLicenseError("Error fetching license details.");
+                // The Model will automatically unpack 'licenseDetails' into endDate
+                return objectMapper.readValue(httpResponse.body(), LicenseResponse.class);
             }
-        }).start();
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            LicenseResponse response = loadTask.getValue();
+            updateDashboard(response);
+        });
+
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            exception.printStackTrace();
+            showLicenseError(exception.getMessage());
+        });
+
+        new Thread(loadTask).start();
     }
 
     private void updateDashboard(LicenseResponse response) {
         clientCompanyLabel.setText(response.getCompanyName() != null ? response.getCompanyName() : "Unknown Company");
         userNameLabel.setText(response.getFullName() != null ? response.getFullName() : "Unknown User");
+        developedByLabel.setText("Developed by NishGrid Pvt Ltd");
 
         try {
-            LocalDate expiryDate = LocalDate.parse(response.getEndDate());
+            // Because of the 'unpackNested' method in the Model,
+            // getEndDate() now returns the date from inside the licenseDetails object.
+            String endDateStr = response.getEndDate();
+
+            if (endDateStr == null || endDateStr.isBlank() || "N/A".equals(endDateStr)) {
+                throw new IllegalArgumentException("End date data is missing.");
+            }
+
+            if (endDateStr.contains("T")) {
+                endDateStr = endDateStr.substring(0, endDateStr.indexOf('T'));
+            }
+
+            LocalDate expiryDate = LocalDate.parse(endDateStr);
             long daysLeft = ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
-            expiryDaysLabel.setText(daysLeft + " days left");
-            if (daysLeft <= 10) expiryDaysLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+
+            if (daysLeft <= 0) {
+                expiryDaysLabel.setText("Expired");
+                expiryDaysLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+            } else {
+                expiryDaysLabel.setText(daysLeft + " days left");
+                expiryDaysLabel.setStyle(null);
+
+                if (daysLeft <= 10) {
+                    expiryDaysLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                }
+            }
         } catch (Exception e) {
             expiryDaysLabel.setText("N/A");
+            expiryDaysLabel.setStyle("-fx-text-fill: orange; -fx-font-weight: bold;");
         }
-
-        developedByLabel.setText("Developed by NishGrid Pvt Ltd");
     }
+
+//    @FXML
+//    private void handleCheckUpdate() {
+//        org.nishgrid.clienterp.util.UpdateManager.checkForUpdates();
+//    }
 
     private void showLicenseError(String message) {
         Platform.runLater(() -> {
@@ -141,7 +181,7 @@ public class Admin1DashboardController {
     }
 
     private void setupInactivityLogout() {
-        inactivityTimer = new PauseTransition(Duration.minutes(10));
+        inactivityTimer = new PauseTransition(Duration.minutes(40));
         inactivityTimer.setOnFinished(event -> handleLogout());
         EventHandler<javafx.event.Event> activityHandler = event -> inactivityTimer.playFromStart();
         if (mainContent.getScene() != null) {
@@ -161,17 +201,8 @@ public class Admin1DashboardController {
         }
     }
 
-    // --- All FXML button handlers ---
     @FXML private void handleDashboard() { loadView("DashboardContent.fxml"); }
-    @FXML private void handleAddEmployee() { loadView("EmployeeRegistration.fxml"); }
-    @FXML private void handleIDCard() { loadView("IdCardView.fxml"); }
-    @FXML private void handleAttendance() { loadView("MainAttendanceView.fxml"); }
-    @FXML private void handleViewEdit() { loadView("view_edit.fxml"); }
-    @FXML private void handleSalary() { loadView("PayslipView.fxml"); }
-    @FXML private void handleLeaves() { loadView("leave_request_form.fxml"); }
-    @FXML private void handleExit() { loadView("EmployeeExitView.fxml"); }
     @FXML private void handleNewSale() { loadView("NewSale.fxml"); }
-    @FXML private void handleAllOrders() { loadView("AllOrders.fxml"); }
     @FXML private void handleInvoices() { loadView("Invoices.fxml"); }
     @FXML private void handleCommisions() { loadView("sales_commissions.fxml"); }
     @FXML private void handleReturnSale() { loadView("ReturnSale.fxml"); }
@@ -196,18 +227,11 @@ public class Admin1DashboardController {
     @FXML private void handlePurchaseAuditLogs() { loadView("LogView.fxml"); }
     @FXML private void handleAttachDocuments() { loadView("PurchaseDocumentView.fxml"); }
     @FXML private void handleBarcodeTracking() { loadView("BarcodeView.fxml"); }
-    @FXML private void handleOtherExpenses() { loadView("OtherExpenseView.fxml"); }
-    @FXML private void handleExpenseReturns() { loadView("OtherExpenseReturnView.fxml"); }
-    @FXML private void handleExpenseExchanges() { loadView("OtherExpenseExchangeView.fxml"); }
-    @FXML private void handleExpenseReports() { loadView("ExpenseReportView.fxml"); }
-    @FXML private void handleViewCancelledLogs() { loadView("CancelledExpenseLogView.fxml"); }
-    @FXML private void handleDebitNotes() { loadView("DebitNoteView.fxml"); }
-    @FXML private void handleDebitNoteFiles() { loadView("DebitNoteFileView.fxml"); }
-    @FXML private void handleDebitNoteAuditLogs() { loadView("DebitNoteAuditLogView.fxml"); }
-    @FXML private void handleCredittNotes() { loadView("CreditNoteView.fxml"); }
-    @FXML private void handleCreditNoteAuditLogs() { loadView("CreditNoteAuditLogView.fxml"); }
-    @FXML private void handleShowGenerateView() { loadView("generate-barcode-view.fxml"); }
     @FXML private void handleShowBackup() { loadView("BackupView.fxml"); }
     @FXML private void handleBankDetails() { loadView("BankDetailsView.fxml"); }
     @FXML private void handleSalesReport() { loadView("SalesReportContainer.fxml"); }
+    @FXML private void handleOldGoldExchange() { loadView("oldgoldexchangeview.fxml"); }
+    @FXML private void handleOldGoldAudit() { loadView("OldGoldExchangeAuditView.fxml"); }
+    @FXML private void handleaddclient() { loadView("CompanyDetailsView.fxml"); }
+    @FXML private void handlecompanyinfo() { loadView("CompanyDashboard.fxml"); }
 }

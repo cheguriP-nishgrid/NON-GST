@@ -11,6 +11,7 @@ public class BankDetailsResponse {
     private String accountNumber;
     private String ifscCode;
     private String qrCodePath;
+    private String qrCodeData;
     private BankDetails.Status status;
 
     public Long getBankId() { return bankId; }
@@ -27,6 +28,8 @@ public class BankDetailsResponse {
     public void setIfscCode(String ifscCode) { this.ifscCode = ifscCode; }
     public String getQrCodePath() { return qrCodePath; }
     public void setQrCodePath(String qrCodePath) { this.qrCodePath = qrCodePath; }
+    public String getQrCodeData() { return qrCodeData; }
+    public void setQrCodeData(String qrCodeData) { this.qrCodeData = qrCodeData; }
     public BankDetails.Status getStatus() { return status; }
     public void setStatus(BankDetails.Status status) { this.status = status; }
 

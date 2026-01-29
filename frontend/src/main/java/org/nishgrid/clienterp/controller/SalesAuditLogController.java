@@ -7,9 +7,10 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import org.nishgrid.clienterp.dto.SalesAuditLogDTO; // Client-side DTO
-import org.nishgrid.clienterp.model.SalesAuditLog;  // JavaFX Model
+import org.nishgrid.clienterp.dto.SalesAuditLogDTO;
+import org.nishgrid.clienterp.model.SalesAuditLog;
 import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -32,6 +33,7 @@ public class SalesAuditLogController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ApiService apiService = new ApiService();
     private final String API_URL = ApiService.getBaseUrl()+"/audit-logs";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -51,14 +53,20 @@ public class SalesAuditLogController {
 
 
     private void loadAuditLogs() {
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(API_URL)).GET().build();
+        if (!AuthContext.isAuthenticated()) {
+            Platform.runLater(() -> showAlert("Authentication required."));
+            return;
+        }
+
+        HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
+                .uri(URI.create(API_URL)).GET().build();
+
         httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenApply(HttpResponse::body)
                 .thenAccept(body -> {
 
                     System.out.println("--- RAW JSON FROM SERVER ---");
                     System.out.println(body);
-
 
                     try {
                         List<SalesAuditLogDTO> dtoList = objectMapper.readValue(body, new TypeReference<>() {});
@@ -79,7 +87,18 @@ public class SalesAuditLogController {
 
                     } catch (Exception e) {
                         e.printStackTrace();
+                        Platform.runLater(() -> showAlert("Error parsing audit logs: " + e.getMessage()));
                     }
+                })
+                .exceptionally(ex -> {
+                    Platform.runLater(() -> showAlert("Network error loading audit logs: " + ex.getMessage()));
+                    return null;
                 });
+    }
+
+    private void showAlert(String msg) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, msg);
+        alert.setHeaderText(null);
+        alert.showAndWait();
     }
 }

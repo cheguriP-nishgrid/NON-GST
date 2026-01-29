@@ -16,32 +16,41 @@ public class BankDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "bank_id")
     private Long bankId;
 
     @Column(nullable = false)
+    private Integer clientId;
+
+    @Column(nullable = false, name = "account_name")
     private String accountName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "bank_name")
     private String bankName;
 
+    @Column(name = "branch_name")
     private String branchName;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "account_number")
     private String accountNumber;
 
-    @Column(nullable = false)
+    @Column(nullable = false, name = "ifsc_code")
     private String ifscCode;
 
-    private String qrCodePath;
+    @Lob
+    @Column(name = "qr_code_data", columnDefinition = "LONGBLOB")
+    private byte[] qrCodeData;
 
     @Enumerated(EnumType.STRING)
-    private Status status;
+    @Column(nullable = false)
+    private Status status = Status.Active;
 
     @CreationTimestamp
-    @Column(updatable = false)
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     @UpdateTimestamp
+    @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
     public enum Status {

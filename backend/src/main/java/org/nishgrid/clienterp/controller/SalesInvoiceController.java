@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,75 +25,55 @@ import java.util.stream.Collectors;
 @CrossOrigin(origins = "*")
 public class SalesInvoiceController {
 
-    @Autowired private SaleService saleService;
-    @Autowired private PaymentService paymentService;
-    @Autowired private InvoicePrintService printService;
-    @Autowired private ReturnService returnService;
-    @Autowired private SalesInvoiceRepository salesInvoiceRepository;
-    @Autowired private SalesItemRepository salesItemRepository;
-    @Autowired private SalesReturnRepository salesReturnRepository;
+    @Autowired
+    private SaleService saleService;
+    @Autowired
+    private PaymentService paymentService;
+    @Autowired
+    private InvoicePrintService printService;
+    @Autowired
+    private ReturnService returnService;
+    @Autowired
+    private SalesInvoiceRepository salesInvoiceRepository;
+    @Autowired
+    private SalesItemRepository salesItemRepository;
+    @Autowired
+    private SalesReturnRepository salesReturnRepository;
 
-    // ------------------------- GET APIS -------------------------
-
-    // Get all invoices or search
     @GetMapping
-    public List<InvoiceRowDTO> getInvoices(@RequestParam(value = "search", required = false) String search) {
-        List<SalesInvoice> invoices = (search == null || search.trim().isEmpty())
-                ? saleService.getAllInvoices()
-                : saleService.searchInvoices(search);
-        return invoices.stream().map(this::convertToDto).collect(Collectors.toList());
+    public List<InvoiceRowDTO> getInvoices(
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "status", required = false) String status) {
+        return saleService.searchInvoicesAsDTOs(search, status);
     }
 
-    // Get all invoices for selection dropdown
     @GetMapping("/selection")
-    public List<InvoiceSelectionDTO> getPaidInvoicesForSelection() {
-        return salesInvoiceRepository.findByStatusIgnoreCase("Paid").stream()
+    public List<InvoiceSelectionDTO> getInvoicesForSelection(@RequestParam("status") List<String> statuses) {
+        // Updated to use the new service method which enforces clientId
+        return saleService.getInvoicesByStatusForSelection(statuses).stream()
                 .map(inv -> new InvoiceSelectionDTO(inv.getInvoiceId(), inv.getInvoiceNo()))
                 .collect(Collectors.toList());
     }
 
-    // Get items for a specific invoice
     @GetMapping("/{invoiceId}/items")
     public ResponseEntity<List<SalesItemSelectionDTO>> getItemsForInvoice(@PathVariable("invoiceId") Long invoiceId) {
         List<SalesItemSelectionDTO> items = saleService.getItemsForInvoice(invoiceId);
         return ResponseEntity.ok(items);
     }
 
-    // Get returnable items for a specific invoice
     @GetMapping("/{invoiceId}/items/not-returned")
-    public ResponseEntity<?> getNotReturnedItems(@PathVariable("invoiceId") Long invoiceId) {
-        List<SalesItem> allItems = salesItemRepository.findByInvoice_InvoiceId(invoiceId);
-
-        List<SalesItemSelectionDTO> returnableItems = allItems.stream()
-                .map(item -> {
-                    int returnedQty = salesReturnRepository.findBySalesItem_SalesItemId(item.getSalesItemId())
-                            .stream()
-                            .mapToInt(sr -> sr.getQuantity() != null ? sr.getQuantity() : 0)
-                            .sum();
-                    int remaining = item.getQuantity() - returnedQty;
-                    if (remaining > 0) {
-                        SalesItemSelectionDTO dto = new SalesItemSelectionDTO();
-                        dto.setId(item.getSalesItemId());
-                        dto.setName(item.getItemName());
-                        dto.setQuantityRemaining(remaining);
-                        return dto;
-                    }
-                    return null;
-                })
-                .filter(dto -> dto != null)
-                .collect(Collectors.toList());
+    public ResponseEntity<ApiResponse<List<SalesItemSelectionDTO>>> getNotReturnedItems(@PathVariable("invoiceId") Long invoiceId) {
+        // Updated to use the new service method which encapsulates logic and client ID check
+        List<SalesItemSelectionDTO> returnableItems = saleService.getNotReturnedItemsForInvoice(invoiceId);
 
         return ResponseEntity.ok(new ApiResponse<>(true,
                 returnableItems.isEmpty() ? "No returnable items for this invoice" : "Returnable items fetched successfully",
                 returnableItems));
     }
 
-    // ------------------------- POST APIS -------------------------
-
-    // Add payment to an invoice
     @PostMapping("/{invoiceId}/payments")
-    public ResponseEntity<?> addPayment(@PathVariable("invoiceId") Long invoiceId,
-                                        @RequestBody PaymentRequestDTO dto) {
+    public ResponseEntity<ApiResponse<String>> addPayment(@PathVariable("invoiceId") Long invoiceId,
+                                                          @RequestBody PaymentRequestDTO dto) {
         try {
             paymentService.addPayment(invoiceId, dto);
             return ResponseEntity.ok(new ApiResponse<>(true, "Payment added successfully", null));
@@ -102,17 +83,15 @@ public class SalesInvoiceController {
         }
     }
 
-    // Process a return for an invoice
     @PostMapping("/{invoiceId}/returns")
-    public ResponseEntity<?> processReturn(@PathVariable("invoiceId") Long invoiceId,
-                                           @RequestBody ReturnRequestDTO dto) {
+    public ResponseEntity<ApiResponse<InvoiceRowDTO>> processReturn(@PathVariable("invoiceId") Long invoiceId,
+                                                                    @RequestBody ReturnRequestDTO dto) {
         try {
             dto.setInvoiceId(invoiceId);
             returnService.processReturn(dto);
 
-            // Fetch updated invoice
-            SalesInvoice updatedInvoice = salesInvoiceRepository.findById(invoiceId)
-                    .orElseThrow(() -> new RuntimeException("Invoice not found after return"));
+            // Updated to use getInvoiceById which enforces client ID check
+            SalesInvoice updatedInvoice = saleService.getInvoiceById(invoiceId);
 
             InvoiceRowDTO invoiceDto = convertToDto(updatedInvoice);
 
@@ -123,11 +102,11 @@ public class SalesInvoiceController {
         }
     }
 
-    // ------------------------- PRINT API -------------------------
-
-    // Print invoice PDF
     @GetMapping("/{invoiceId}/print")
     public ResponseEntity<byte[]> printInvoice(@PathVariable("invoiceId") Long invoiceId) {
+        // Note: The printService.generateInvoicePdf(invoiceId) method itself
+        // must be internally updated to call salesInvoiceRepository.findByInvoiceIdAndClientId(id, clientId)
+        // to enforce multi-tenancy before generating the PDF.
         byte[] pdfBytes = printService.generateInvoicePdf(invoiceId);
 
         HttpHeaders headers = new HttpHeaders();
@@ -139,9 +118,6 @@ public class SalesInvoiceController {
         return ResponseEntity.ok().headers(headers).body(pdfBytes);
     }
 
-    // ------------------------- HELPER METHODS -------------------------
-
-    // Convert entity to DTO
     private InvoiceRowDTO convertToDto(SalesInvoice si) {
         InvoiceRowDTO dto = new InvoiceRowDTO();
         dto.setId(si.getInvoiceId());
@@ -157,10 +133,10 @@ public class SalesInvoiceController {
         dto.setStatus(si.getStatus());
         dto.setPaidAmount(si.getPaidAmount());
         dto.setDueAmount(si.getDueAmount());
+        dto.setOldGoldValue(si.getOldGoldValue());
         return dto;
     }
 
-    // Generic API response
     public static class ApiResponse<T> {
         private boolean success;
         private String message;
@@ -172,11 +148,28 @@ public class SalesInvoiceController {
             this.data = data;
         }
 
-        public boolean isSuccess() { return success; }
-        public void setSuccess(boolean success) { this.success = success; }
-        public String getMessage() { return message; }
-        public void setMessage(String message) { this.message = message; }
-        public T getData() { return data; }
-        public void setData(T data) { this.data = data; }
+        public boolean isSuccess() {
+            return success;
+        }
+
+        public void setSuccess(boolean success) {
+            this.success = success;
+        }
+
+        public String getMessage() {
+            return message;
+        }
+
+        public void setMessage(String message) {
+            this.message = message;
+        }
+
+        public T getData() {
+            return data;
+        }
+
+        public void setData(T data) {
+            this.data = data;
+        }
     }
 }

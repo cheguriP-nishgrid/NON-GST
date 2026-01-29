@@ -449,7 +449,7 @@
 /* Apply styles to the root StackPane */
 .root-pane {
     /* Set the background image to cover the entire pane */
-    -fx-background-image: url('/images/jewelery.jpeg');
+    -fx-background-image: url('/');
     -fx-background-size: cover; /* Ensures the image covers the entire area */
     -fx-background-position: center center; /* Centers the image */
     -fx-background-repeat: no-repeat; /* Prevents image from repeating */

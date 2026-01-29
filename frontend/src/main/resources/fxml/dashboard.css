@@ -228,7 +228,7 @@
 
 /* Root Pane - Background Image */
 #rootPane {
-    -fx-background-image: url('/download.jpeg'); /* Ensure this path is correct relative to your CSS file */
+    -fx-background-image: url('/download.png'); /* Ensure this path is correct relative to your CSS file */
     -fx-background-size: cover; /* This makes the image cover the entire area */
     -fx-background-position: center center; /* Centers the image */
     -fx-background-repeat: no-repeat; /* Prevents tiling */
@@ -369,7 +369,7 @@
     -fx-padding: 10 0 0 0;
 }
 
-/* Footer Label */
+
 .footer-label {
     -fx-text-fill: darkmagenta;
     -fx-font-size: 12px;

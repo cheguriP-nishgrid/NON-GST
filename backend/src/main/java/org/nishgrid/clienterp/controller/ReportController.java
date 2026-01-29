@@ -1,11 +1,8 @@
 package org.nishgrid.clienterp.controller;
 
 import jakarta.validation.Valid;
-import org.nishgrid.clienterp.dto.OtherExpenseResponse;
-import org.nishgrid.clienterp.dto.ReportGenerationRequest; // NEW
-import org.nishgrid.clienterp.dto.ReportRequest;
+import org.nishgrid.clienterp.dto.ReportGenerationRequest;
 import org.nishgrid.clienterp.model.SalesSummaryReport;
-import org.nishgrid.clienterp.service.OtherExpenseService;
 import org.nishgrid.clienterp.service.SalesReportService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -23,23 +20,14 @@ public class ReportController {
     @Autowired
     private SalesReportService reportService;
 
-    // This constructor injection is good practice
-    private final OtherExpenseService expenseService;
-    @Autowired
-    public ReportController(OtherExpenseService expenseService) {
-        this.expenseService = expenseService;
-    }
 
-    /**
-     * A single, unified endpoint to generate any type of sales summary report.
-     * It replaces all previous /generate/* endpoints.
-     */
     @PostMapping("/generate")
-    public SalesSummaryReport generateReport(@Valid @RequestBody ReportGenerationRequest request) {
+    // FIX: Change return type to List<SalesSummaryReport> and remove the unnecessary cast.
+    public List<SalesSummaryReport> generateReport(@Valid @RequestBody ReportGenerationRequest request) {
+        // We know the service returns List<SalesSummaryReport> for all cases (single reports are wrapped in List.of())
         return reportService.generateReport(request);
     }
 
-    // ================== OTHER ENDPOINTS (UNCHANGED) ==================
 
     @GetMapping
     public List<SalesSummaryReport> getReports(@RequestParam(value = "type", required = false) String type) {
@@ -55,10 +43,5 @@ public class ReportController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(excelData);
-    }
-
-    @PostMapping("/other-expenses")
-    public List<OtherExpenseResponse> generateOtherExpenseReport(@RequestBody ReportRequest request) {
-        return expenseService.generateExpenseReport(request);
     }
 }

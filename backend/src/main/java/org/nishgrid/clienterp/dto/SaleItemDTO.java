@@ -12,5 +12,7 @@ public class SaleItemDTO {
     private double netWeight;
     private BigDecimal ratePerGram;
     private BigDecimal makingCharge;
-    private BigDecimal discountPercent;   // add this
+    private BigDecimal makingChargeAmount;
+    private BigDecimal diamondCarat;
+    private BigDecimal diamondRate;
 }

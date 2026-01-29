@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "sales_summary_report") // Explicitly define table name for clarity
 public class SalesSummaryReport {
 
     public enum ReportType {
@@ -13,16 +14,21 @@ public class SalesSummaryReport {
         MONTHLY,
         YEARLY,
         FINANCIAL_YEAR,
-        CUSTOM
+        CUSTOM,
+        MONTHLY_BREAKDOWN
     }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long reportId;
 
+    @Column(nullable = false)
+    private Integer clientId;
+
     private LocalDate reportDate;
 
     @Enumerated(EnumType.STRING)
+    @Column(length = 30) // MODIFICATION: Set length to match the VARCHAR(30) executed in SQL
     private ReportType reportType;
 
     @Column(precision = 19, scale = 4)
@@ -44,6 +50,14 @@ public class SalesSummaryReport {
 
     public void setReportId(Long reportId) {
         this.reportId = reportId;
+    }
+
+    public Integer getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(Integer clientId) {
+        this.clientId = clientId;
     }
 
     public LocalDate getReportDate() {

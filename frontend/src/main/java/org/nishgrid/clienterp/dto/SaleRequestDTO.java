@@ -1,41 +1,41 @@
 package org.nishgrid.clienterp.dto;
 
 import lombok.Data;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
 @Data
 public class SaleRequestDTO {
-    // Customer Info
     private String customerName;
     private String customerMobile;
     private String customerEmail;
     private String customerAddress;
+    private String customerState;
     private String customerGstin;
 
-    // Invoice Info
+    private LocalDate invoiceDate;
     private String paymentMode;
-    private String otherPaymentMode; // For custom payment text
-    private double discount;
-    private double gstPercent;
+    private String otherPaymentMode;
+    private BigDecimal discountAmount;
+    private BigDecimal discountPercent;
+    private BigDecimal gstPercent;
     private String remarks;
+    private BigDecimal oldGoldValue;
 
-    // Sales Items
-    private List<SalesItemDTO> items;
-
-    public void setInvoiceDate(LocalDate value) {
-    }
+    private List<SaleItemDTO> items;
 
     @Data
-    public static class SalesItemDTO {
+    public static class SaleItemDTO {
         private String itemName;
         private String hsnCode;
         private String purity;
         private double grossWeight;
         private double netWeight;
-        private double ratePerGram;
-        private double makingCharge;
-        private double totalPrice; // Calculated on frontend: (netWeight * rate) + makingCharge
+        private BigDecimal ratePerGram;
+        private BigDecimal makingCharge;
+        private BigDecimal makingChargeAmount;
+        private BigDecimal diamondCarat;
+        private BigDecimal diamondRate;
     }
 }

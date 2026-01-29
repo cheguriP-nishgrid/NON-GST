@@ -1,33 +1,31 @@
 package org.nishgrid.clienterp.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
-
 import java.time.LocalDate;
 
 @Entity
 @Table(name = "client_details_form")
 @Data
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class ClientDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-
     private String fullName;
-
-
     private String companyName;
-
 
     @Column(unique = true)
     private String emailAddress;
 
     private String companyType;
 
-    @NotBlank(message = "Admin Password is required")
+    @Column(name = "admin_password")
     private String adminPassword;
 
     @NotNull(message = "Mobile number is required")
@@ -35,7 +33,6 @@ public class ClientDetails {
     private Long mobileNumber;
 
     @NotBlank(message = "Logo file path is required")
-    @Column(name = "logo")
     private String logo;
 
     @NotBlank(message = "GST Number is required")
@@ -48,18 +45,16 @@ public class ClientDetails {
     private String state;
 
     @NotNull(message = "Pincode is required")
-    @Min(value = 100000, message = "Pincode seems too short")
-    @Max(value = 999999, message = "Pincode seems too long")
     private Integer pincode;
 
     @NotBlank(message = "Country is required")
     private String country;
 
     private String city;
-
     private LocalDate lastLogin;
 
-    @OneToOne(mappedBy = "client", cascade = CascadeType.ALL)
+    @OneToOne(mappedBy = "client", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+    @JsonManagedReference
     private LicenseDetails licenseDetails;
 
     @Column(name = "admin_failed_attempts")
@@ -67,4 +62,9 @@ public class ClientDetails {
 
     @Column(name = "admin_account_locked")
     private Boolean adminAccountLocked = false;
+
+    public void addLicense(LicenseDetails licenseDetails) {
+        this.licenseDetails = licenseDetails;
+        licenseDetails.setClient(this);
+    }
 }

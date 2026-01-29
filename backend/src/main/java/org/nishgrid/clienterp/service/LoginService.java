@@ -3,6 +3,7 @@ package org.nishgrid.clienterp.service;
 import lombok.RequiredArgsConstructor;
 import org.nishgrid.clienterp.model.ClientDetails;
 import org.nishgrid.clienterp.repository.ClientDetailsRepository;
+import org.nishgrid.clienterp.security.JwtTokenUtil;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,7 @@ public class LoginService {
     private static final int MAX_ATTEMPTS = 5;
 
     private final ClientDetailsRepository repository;
+    private final JwtTokenUtil jwtTokenUtil;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public LoginResult login(String emailAddress, String password) {
@@ -37,10 +39,14 @@ public class LoginService {
         }
 
         if (passwordEncoder.matches(password, client.getAdminPassword())) {
+
+            String token = jwtTokenUtil.generateToken(client.getId(), "ADMIN", client.getEmailAddress());
+
             client.setAdminFailedAttempts(0);
             client.setAdminAccountLocked(false);
             repository.save(client);
-            return new LoginResult(true, "ADMIN", "Login successful. Welcome ADMIN.");
+
+            return new LoginResult(true, "ADMIN", "Login successful. Welcome ADMIN.", token, client.getId());
         } else {
             int attempts = client.getAdminFailedAttempts() + 1;
             client.setAdminFailedAttempts(attempts);

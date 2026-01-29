@@ -1,123 +1,134 @@
 package org.nishgrid.clienterp.model;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.persistence.*;
+import java.util.Map;
 
+@Entity
+@Table(name = "license_data")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class LicenseResponse {
 
-    private String systemId;
-    private boolean valid;
-    private String licenseKey;
-    private String startDate;
-    private String endDate;
-    private String fullName;
-    private String companyName;
-    private String emailAddress;
+    @Id
     private String uniqueId;
+
+    @Column(name = "license_key")
+    private String licenseKey;
+
+    @Column(name = "system_id")
+    private String systemId;
+
+    @Column(name = "start_date")
+    private String startDate;
+
+    @Column(name = "end_date")
+    private String endDate;
+
+    @Column(name = "setup_completed")
     private boolean setupCompleted;
+
+    @Column(name = "client_details_completed")
     private boolean clientDetailsCompleted;
 
-    // Getters and Setters
+    @Column(name = "valid")
+    private boolean valid;
 
-    public String getSystemId() {
-        return systemId;
-    }
+    @Column(name = "full_name")
+    private String fullName;
 
-    public void setSystemId(String systemId) {
-        this.systemId = systemId;
-    }
+    @Column(name = "company_name")
+    private String companyName;
 
-    public boolean isValid() {
-        return valid;
-    }
+    @Column(name = "email_address")
+    private String emailAddress;
 
-    public void setValid(boolean valid) {
-        this.valid = valid;
-    }
+    private String redirectUrl;
+    private String companyAddress;
 
-    public String getLicenseKey() {
-        return licenseKey;
-    }
+    @Transient
+    private String message;
 
-    public void setLicenseKey(String licenseKey) {
-        this.licenseKey = licenseKey;
-    }
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "client_id", referencedColumnName = "id")
+    private ClientDetails client;
 
-    public String getStartDate() {
-        return startDate;
-    }
+    @Transient
+    private Integer clientId;
 
-    public void setStartDate(String startDate) {
-        this.startDate = startDate;
-    }
-
-    public String getEndDate() {
-        return endDate;
-    }
-
-    public void setEndDate(String endDate) {
-        this.endDate = endDate;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getCompanyName() {
-        return companyName;
-    }
-
-    public void setCompanyName(String companyName) {
-        this.companyName = companyName;
-    }
-
-    public String getEmailAddress() {
-        return emailAddress;
-    }
-
-    public void setEmailAddress(String emailAddress) {
-        this.emailAddress = emailAddress;
-    }
-
-    public String getUniqueId() {
-        return uniqueId;
-    }
-
-    public void setUniqueId(String uniqueId) {
-        this.uniqueId = uniqueId;
-    }
-
-    public boolean isSetupCompleted() {
-        return setupCompleted;
-    }
-
-    public void setSetupCompleted(boolean setupCompleted) {
-        this.setupCompleted = setupCompleted;
-    }
-
-    public boolean isClientDetailsCompleted() {
-        return clientDetailsCompleted;
-    }
-
-    public void setClientDetailsCompleted(boolean clientDetailsCompleted) {
-        this.clientDetailsCompleted = clientDetailsCompleted;
-    }
-
-    // Check if the license is expired
-    public boolean isExpired() {
-        try {
-            if (endDate == null || endDate.isBlank()) return true;
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-            Date end = sdf.parse(endDate);
-            Date today = new Date();
-            return today.after(end);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return true; // Assume expired on parse error
+    // =========================================================
+    // ✅ CRITICAL FIX: Automatically unpack nested JSON data
+    // This takes the 'licenseDetails' object from the API
+    // and copies the dates into the root fields of this class.
+    // =========================================================
+    @JsonProperty("licenseDetails")
+    private void unpackNested(Map<String, Object> licenseDetails) {
+        if (licenseDetails != null) {
+            if (licenseDetails.get("endDate") != null) {
+                this.endDate = String.valueOf(licenseDetails.get("endDate"));
+            }
+            if (licenseDetails.get("startDate") != null) {
+                this.startDate = String.valueOf(licenseDetails.get("startDate"));
+            }
+            if (licenseDetails.get("licenseKey") != null) {
+                this.licenseKey = String.valueOf(licenseDetails.get("licenseKey"));
+            }
         }
+    }
+
+    // --- Standard Getters and Setters ---
+
+    public String getUniqueId() { return uniqueId; }
+    public void setUniqueId(String uniqueId) { this.uniqueId = uniqueId; }
+
+    public String getLicenseKey() { return licenseKey; }
+    public void setLicenseKey(String licenseKey) { this.licenseKey = licenseKey; }
+
+    public String getSystemId() { return systemId; }
+    public void setSystemId(String systemId) { this.systemId = systemId; }
+
+    public String getStartDate() { return startDate; }
+    public void setStartDate(String startDate) { this.startDate = startDate; }
+
+    public String getEndDate() { return endDate; }
+    public void setEndDate(String endDate) { this.endDate = endDate; }
+
+    public boolean isSetupCompleted() { return setupCompleted; }
+    public void setSetupCompleted(boolean setupCompleted) { this.setupCompleted = setupCompleted; }
+
+    public boolean isClientDetailsCompleted() { return clientDetailsCompleted; }
+    public void setClientDetailsCompleted(boolean clientDetailsCompleted) { this.clientDetailsCompleted = clientDetailsCompleted; }
+
+    public boolean isValid() { return valid; }
+    public void setValid(boolean valid) { this.valid = valid; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getCompanyName() { return companyName; }
+    public void setCompanyName(String companyName) { this.companyName = companyName; }
+
+    public String getEmailAddress() { return emailAddress; }
+    public void setEmailAddress(String emailAddress) { this.emailAddress = emailAddress; }
+
+    public String getRedirectUrl() { return redirectUrl; }
+    public void setRedirectUrl(String redirectUrl) { this.redirectUrl = redirectUrl; }
+
+    public String getCompanyAddress() { return companyAddress; }
+    public void setCompanyAddress(String companyAddress) { this.companyAddress = companyAddress; }
+
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+
+    public ClientDetails getClient() { return client; }
+    public void setClient(ClientDetails client) { this.client = client; }
+
+    public Integer getClientId() {
+        if (client != null) return client.getId();
+        return clientId;
+    }
+
+    public void setClientId(Integer clientId) {
+        this.clientId = clientId;
     }
 }

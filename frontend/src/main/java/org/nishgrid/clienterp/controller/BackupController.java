@@ -10,7 +10,8 @@ import javafx.stage.FileChooser;
 import org.nishgrid.clienterp.MainApp;
 import org.nishgrid.clienterp.model.BackupLog;
 import org.nishgrid.clienterp.service.ApiService;
-import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
+
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -18,7 +19,11 @@ import java.util.Optional;
 public class BackupController {
 
     private final ApiService apiService = new ApiService();
+    // The explicit HttpClient definition below is unusual but does not cause the reported AuthException.
+    // The actual HTTP reliance is on the apiService wrapper.
+    // private final HttpClient httpClient = new HttpClient() { ... };
     private final HostServices hostServices = MainApp.getAppHostServices();
+    private final String API_BASE_URL = ApiService.getBaseUrl();
 
     @FXML private Button importSqlButton;
     @FXML private TableView<BackupLog> logTable;
@@ -46,33 +51,57 @@ public class BackupController {
 
 
     private void loadLogs() {
+        if (!AuthContext.isAuthenticated()) {
+            logTable.setItems(FXCollections.emptyObservableList());
+            new Alert(Alert.AlertType.ERROR, "Authentication required to view logs.").show();
+            return;
+        }
+
         apiService.getBackupLogs().thenAccept(logs ->
                 Platform.runLater(() -> {
                     logTable.getItems().clear();
                     logTable.setItems(FXCollections.observableArrayList(logs));
                 })
-        );
+        ).exceptionally(e -> {
+            Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Failed to load logs: " + e.getMessage()).show());
+            return null;
+        });
     }
 
 
     @FXML
     private void handleExportSql() {
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to export.").show();
+            return;
+        }
         if (hostServices != null) {
-            hostServices.showDocument(ApiService.getBaseUrl()+"/backup/export/sql");
+            // Sends JWT via query parameter (required for browser security bypass)
+            hostServices.showDocument(API_BASE_URL+"/backup/export/sql?token=" + AuthContext.getJwtToken());
             refreshLogsAfterAction();
         }
     }
 
     @FXML
     private void handleExportExcel() {
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to export.").show();
+            return;
+        }
         if (hostServices != null) {
-            hostServices.showDocument(ApiService.getBaseUrl()+"/backup/export/excel");
+            // Sends JWT via query parameter (required for browser security bypass)
+            hostServices.showDocument(API_BASE_URL+"/backup/export/excel?token=" + AuthContext.getJwtToken());
             refreshLogsAfterAction();
         }
     }
 
     @FXML
     private void handleImportSql() {
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to import.").show();
+            return;
+        }
+
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
         confirmation.setTitle("Confirm Restore");
         confirmation.setHeaderText("This will overwrite all existing data.");
@@ -86,6 +115,7 @@ public class BackupController {
             File selectedFile = fileChooser.showOpenDialog(importSqlButton.getScene().getWindow());
 
             if (selectedFile != null) {
+                // apiService handles adding the Authorization header for this POST request
                 apiService.importSqlBackup(selectedFile).thenAccept(response -> {
                     Platform.runLater(() -> {
                         if (response.statusCode() == 200) {
@@ -95,18 +125,20 @@ public class BackupController {
                         }
                         loadLogs();
                     });
+                }).exceptionally(e -> {
+                    Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Failed to send file: " + e.getMessage()).show());
+                    return null;
                 });
             }
         }
     }
 
     private void refreshLogsAfterAction() {
-        // Add a small delay to give the backend time to write the log entry
         new java.util.Timer().schedule(new java.util.TimerTask() {
             @Override
             public void run() {
                 Platform.runLater(() -> loadLogs());
             }
-        }, 2000); // 2-second delay
+        }, 2000);
     }
 }

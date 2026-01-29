@@ -4,7 +4,7 @@ import java.util.*;
 
 public class MySQLToSQLiteMigrator {
     public static void main(String[] args) throws Exception {
-        String mysqlUrl = "jdbc:mysql://localhost:3306/nishgrid?useSSL=false&serverTimezone=UTC";
+        String mysqlUrl = "jdbc:mysql://:3306/nishgrid?useSSL=false&serverTimezone=UTC";
         String mysqlUser = "root";
         String mysqlPassword = "YourNewPassword";
 

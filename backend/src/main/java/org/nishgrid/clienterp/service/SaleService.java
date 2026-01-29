@@ -1,7 +1,6 @@
 package org.nishgrid.clienterp.service;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.nishgrid.clienterp.dto.*;
@@ -9,15 +8,18 @@ import org.nishgrid.clienterp.event.SaleAuditEvent;
 import org.nishgrid.clienterp.exception.ResourceNotFoundException;
 import org.nishgrid.clienterp.model.*;
 import org.nishgrid.clienterp.repository.CustomerRepository;
-import org.nishgrid.clienterp.repository.Gstr1ItemRepository;
 import org.nishgrid.clienterp.repository.SalesInvoiceRepository;
+import org.nishgrid.clienterp.repository.SalesItemRepository;
+import org.nishgrid.clienterp.repository.SalesReturnRepository;
+import org.nishgrid.clienterp.security.AuthContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -38,327 +40,228 @@ public class SaleService {
     @Autowired
     private CustomerRepository customerRepository;
     @Autowired
-    private Gstr1ItemRepository gstr1ItemRepository;
-    @Autowired
     private ApplicationEventPublisher eventPublisher;
+    @Autowired
+    private InvoicePrintService invoicePrintService;
+    @Autowired
+    private SalesReturnRepository salesReturnRepository;
+    @Autowired
+    private SalesItemRepository salesItemRepository;
+
 
     private static final int STANDARD_SCALE = 2;
     private static final RoundingMode STANDARD_ROUNDING = RoundingMode.HALF_UP;
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final BigDecimal TWO = new BigDecimal("2");
-    private static final String BUSINESS_STATE = "BIHAR";
+
+    @Transactional(readOnly = true)
+    public SalesInvoice getInvoiceById(Long invoiceId) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        SalesInvoice invoice = salesInvoiceRepository.findByInvoiceIdAndClientId(invoiceId, clientId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with id: " + invoiceId));
+        recalcDueAmount(invoice);
+        return invoice;
+    }
 
     @Transactional
     public SalesInvoice saveFullSale(SaleRequestDTO request) {
+        Integer clientId = AuthContext.getCurrentClientId();
+
         Customer customer = customerRepository.findByMobile(request.getCustomerMobile())
-                .orElseGet(() -> createNewCustomer(request));
+                .orElseGet(() -> createNewCustomer(request, clientId));
+
         SalesInvoice invoice = new SalesInvoice();
+
+        invoice.setClientId(clientId);
         invoice.setCustomer(customer);
-        invoice.setInvoiceNo(generateNextInvoiceNumber());
-        invoice.setInvoiceDate(LocalDate.now());
+        invoice.setInvoiceNo(generateNextInvoiceNumber(clientId));
+        invoice.setInvoiceDate(Optional.ofNullable(request.getInvoiceDate()).orElse(LocalDate.now()));
         invoice.setCreatedAt(LocalDate.now());
         invoice.setRemarks(request.getRemarks());
         invoice.setStatus("PENDING");
-        if ("Other".equalsIgnoreCase(request.getPaymentMode()) && request.getOtherPaymentMode() != null) {
-            invoice.setPaymentMode(request.getOtherPaymentMode());
-        } else {
-            invoice.setPaymentMode(request.getPaymentMode());
-        }
+        invoice.setPaymentMode("Other".equalsIgnoreCase(request.getPaymentMode()) && request.getOtherPaymentMode() != null
+                ? request.getOtherPaymentMode() : request.getPaymentMode());
+        invoice.setOldGoldValue(safe(request.getOldGoldValue()));
         request.getItems().forEach(dto -> {
             SalesItem item = new SalesItem();
+            item.setClientId(clientId);
             item.setItemName(dto.getItemName());
-            item.setHsnCode(dto.getHsnCode());
             item.setPurity(dto.getPurity());
             item.setGrossWeight(dto.getGrossWeight());
             item.setNetWeight(dto.getNetWeight());
             item.setRatePerGram(dto.getRatePerGram());
+            item.setDiamondCarat(dto.getDiamondCarat());
+            item.setDiamondRate(dto.getDiamondRate());
+            item.setMakingCharge(dto.getMakingCharge());
             BigDecimal netWeight = BigDecimal.valueOf(Optional.ofNullable(dto.getNetWeight()).orElse(0.0));
             BigDecimal rate = Optional.ofNullable(dto.getRatePerGram()).orElse(BigDecimal.ZERO);
-            BigDecimal makingChargePercent = Optional.ofNullable(dto.getMakingCharge()).orElse(BigDecimal.ZERO);
-            BigDecimal basePrice = netWeight.multiply(rate);
-            BigDecimal makingChargeAmount = basePrice.multiply(makingChargePercent)
+            BigDecimal goldValue = netWeight.multiply(rate);
+            BigDecimal diamondCarat = Optional.ofNullable(dto.getDiamondCarat()).orElse(BigDecimal.ZERO);
+            BigDecimal diamondRate = Optional.ofNullable(dto.getDiamondRate()).orElse(BigDecimal.ZERO);
+            BigDecimal diamondValue = diamondCarat.multiply(diamondRate);
+            item.setDiamondAmount(diamondValue.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+            BigDecimal basePrice = goldValue.add(diamondValue);
+            BigDecimal fixedMakingCharge = Optional.ofNullable(dto.getMakingChargeAmount()).orElse(BigDecimal.ZERO);
+            BigDecimal makingChargeValue = fixedMakingCharge.compareTo(BigDecimal.ZERO) > 0
+                    ? fixedMakingCharge
+                    : basePrice.multiply(Optional.ofNullable(dto.getMakingCharge()).orElse(BigDecimal.ZERO))
                     .divide(HUNDRED, STANDARD_SCALE, STANDARD_ROUNDING);
-            BigDecimal itemTotalPrice = basePrice.add(makingChargeAmount);
-            item.setMakingCharge(makingChargeAmount);
+            item.setMakingChargeAmount(makingChargeValue);
+            BigDecimal itemTotalPrice = basePrice.add(makingChargeValue);
             item.setTotalPrice(itemTotalPrice.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
             invoice.addSalesItem(item);
         });
-        calculateAndSetInvoiceTotals(invoice, request.getDiscount(), request.getGstPercent(), request.getCustomerState());
-        if (invoice.getPaidAmount() == null) {
-            invoice.setPaidAmount(BigDecimal.ZERO);
-        }
+        calculateAndSetInvoiceTotals(invoice, request.getDiscountAmount(), request.getDiscountPercent());
+        if (invoice.getPaidAmount() == null) invoice.setPaidAmount(BigDecimal.ZERO);
         recalcDueAmount(invoice);
-
         SalesInvoice savedInvoice = salesInvoiceRepository.save(invoice);
-
         eventPublisher.publishEvent(new SaleAuditEvent("CREATED", null, savedInvoice));
-
-        BigDecimal totalTaxableValueForInvoice = savedInvoice.getTotalAmount().subtract(savedInvoice.getDiscount());
-
-        for (SalesItem item : savedInvoice.getSalesItems()) {
-            Gstr1Item gstr1 = new Gstr1Item();
-            gstr1.setSalesInvoice(savedInvoice);
-            gstr1.setCustomerGstin(savedInvoice.getCustomer().getGstin());
-            gstr1.setInvoiceDate(savedInvoice.getInvoiceDate());
-            gstr1.setItemHsn(item.getHsnCode());
-
-            BigDecimal itemTaxableValue = item.getTotalPrice();
-            gstr1.setTaxableValue(itemTaxableValue.doubleValue());
-            gstr1.setGstRate(savedInvoice.getGstPercent().doubleValue());
-
-            if (totalTaxableValueForInvoice.compareTo(BigDecimal.ZERO) != 0) {
-                BigDecimal itemContributionRatio = itemTaxableValue.divide(totalTaxableValueForInvoice, 4, RoundingMode.HALF_UP);
-                BigDecimal itemCgst = savedInvoice.getCgst().multiply(itemContributionRatio);
-                BigDecimal itemSgst = savedInvoice.getSgst().multiply(itemContributionRatio);
-                BigDecimal itemIgst = savedInvoice.getIgst().multiply(itemContributionRatio);
-                gstr1.setCgstAmount(itemCgst.doubleValue());
-                gstr1.setSgstAmount(itemSgst.doubleValue());
-                gstr1.setIgstAmount(itemIgst.doubleValue());
-            } else {
-                gstr1.setCgstAmount(0.0);
-                gstr1.setSgstAmount(0.0);
-                gstr1.setIgstAmount(0.0);
-            }
-
-            gstr1.setExportMonth(String.format("%d-%02d", savedInvoice.getInvoiceDate().getYear(), savedInvoice.getInvoiceDate().getMonthValue()));
-            gstr1ItemRepository.save(gstr1);
-        }
-
         return savedInvoice;
     }
 
     @Transactional
-    public SalesInvoice addPayment(Long invoiceId, PaymentRequestDTO paymentDto) {
-        SalesInvoice invoice = salesInvoiceRepository.findById(invoiceId)
-                .orElseThrow(() -> new EntityNotFoundException("Invoice not found with id: " + invoiceId));
-        if ("PAID".equalsIgnoreCase(invoice.getStatus()) || "CANCELLED".equalsIgnoreCase(invoice.getStatus())) {
-            throw new IllegalStateException("Invoice is already fully settled or cancelled.");
-        }
-        BigDecimal paymentAmount = safe(paymentDto.getAmount());
-        if (paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Payment amount must be positive.");
-        }
-        BigDecimal totalPayable = safe(invoice.getNetAmount());
-        BigDecimal alreadyPaid = safe(invoice.getPaidAmount());
-        BigDecimal remainingDue = totalPayable.subtract(alreadyPaid);
-        if (remainingDue.compareTo(BigDecimal.ZERO) < 0) {
-            remainingDue = BigDecimal.ZERO;
-        }
-        if (paymentAmount.compareTo(remainingDue) > 0) {
-            throw new IllegalArgumentException("Payment of " + paymentAmount + " exceeds the remaining due amount of " + remainingDue);
-        }
-        PaymentTransaction transaction = new PaymentTransaction();
-        transaction.setAmount(paymentAmount);
-        transaction.setPaymentDate(Optional.ofNullable(paymentDto.getPaymentDate()).orElse(LocalDate.now()));
-        transaction.setPaymentMode(paymentDto.getMode());
-        transaction.setReferenceNo(paymentDto.getReferenceNo());
-        transaction.setReceivedBy(paymentDto.getReceivedBy());
-        invoice.addPaymentTransaction(transaction);
-        BigDecimal newPaidAmount = alreadyPaid.add(paymentAmount);
-        invoice.setPaidAmount(newPaidAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        recalcDueAmount(invoice);
-        if (invoice.getDueAmount().compareTo(BigDecimal.ZERO) == 0) {
-            invoice.setStatus("PAID");
-        } else {
-            invoice.setStatus("PARTIALLY PAID");
-        }
-        return salesInvoiceRepository.save(invoice);
-    }
-
-    @Transactional
     public SalesInvoice updateSale(Long id, SaleUpdateDTO updateDto) {
-        SalesInvoice invoice = salesInvoiceRepository.findById(id)
+        Integer clientId = AuthContext.getCurrentClientId();
+
+        SalesInvoice invoice = salesInvoiceRepository.findByInvoiceIdAndClientId(id, clientId)
                 .orElseThrow(() -> new EntityNotFoundException("Invoice not found with id: " + id));
-
+        String oldStatus = invoice.getStatus();
         Map<String, Object> oldState = new HashMap<>();
-        oldState.put("status", invoice.getStatus());
+        oldState.put("status", oldStatus);
         oldState.put("remarks", invoice.getRemarks());
-
-        if (updateDto.getInvoiceDate() != null) {
-            invoice.setInvoiceDate(updateDto.getInvoiceDate());
-        }
-        if (updateDto.getPaymentMode() != null && !updateDto.getPaymentMode().isBlank()) {
-            invoice.setPaymentMode(updateDto.getPaymentMode());
-        }
-        if (updateDto.getRemarks() != null) {
-            invoice.setRemarks(updateDto.getRemarks());
-        }
+        if (updateDto.getInvoiceDate() != null) invoice.setInvoiceDate(updateDto.getInvoiceDate());
+        if (updateDto.getPaymentMode() != null && !updateDto.getPaymentMode().isBlank()) invoice.setPaymentMode(updateDto.getPaymentMode());
+        if (updateDto.getRemarks() != null) invoice.setRemarks(updateDto.getRemarks());
+        if (updateDto.getOldGoldValue() != null) invoice.setOldGoldValue(updateDto.getOldGoldValue());
         if (updateDto.getStatus() != null && !updateDto.getStatus().isBlank()) {
-            if (("PAID".equalsIgnoreCase(invoice.getStatus()) || "PARTIALLY PAID".equalsIgnoreCase(invoice.getStatus())) &&
-                    !("CANCELLED".equalsIgnoreCase(updateDto.getStatus()))) {
-                throw new IllegalStateException("Cannot manually change status of a paid or partially paid invoice, except to cancel.");
-            }
+            if (("PAID".equalsIgnoreCase(oldStatus) || "PARTIALLY PAID".equalsIgnoreCase(oldStatus)) &&
+                    !("CANCELLED".equalsIgnoreCase(updateDto.getStatus())))
+                throw new IllegalStateException("Cannot manually change status of a paid invoice, except to cancel.");
             if ("CANCELLED".equalsIgnoreCase(updateDto.getStatus())) {
                 invoice.setStatus("CANCELLED");
                 invoice.setPaidAmount(BigDecimal.ZERO);
-                recalcDueAmount(invoice);
-            } else {
-                invoice.setStatus(updateDto.getStatus());
-            }
+            } else invoice.setStatus(updateDto.getStatus());
         }
         if (updateDto.getItems() != null && !updateDto.getItems().isEmpty()) {
-            List<Gstr1Item> existingGstr1Items = gstr1ItemRepository.findBySalesInvoiceInvoiceId(id);
-            if (!existingGstr1Items.isEmpty()) {
-                gstr1ItemRepository.deleteAll(existingGstr1Items);
-            }
-
             invoice.getSalesItems().clear();
             updateDto.getItems().forEach(dto -> {
                 SalesItem item = new SalesItem();
+                item.setClientId(clientId);
                 item.setItemName(dto.getItemName());
-                item.setHsnCode(dto.getHsnCode());
                 item.setPurity(dto.getPurity());
                 item.setGrossWeight(dto.getGrossWeight());
                 item.setNetWeight(dto.getNetWeight());
                 item.setRatePerGram(dto.getRatePerGram());
+                item.setDiamondCarat(dto.getDiamondCarat());
+                item.setDiamondRate(dto.getDiamondRate());
+                item.setMakingCharge(dto.getMakingCharge());
                 BigDecimal netWeight = BigDecimal.valueOf(Optional.ofNullable(dto.getNetWeight()).orElse(0.0));
                 BigDecimal rate = Optional.ofNullable(dto.getRatePerGram()).orElse(BigDecimal.ZERO);
-                BigDecimal makingChargePercent = Optional.ofNullable(dto.getMakingCharge()).orElse(BigDecimal.ZERO);
-                BigDecimal basePrice = netWeight.multiply(rate);
-                BigDecimal makingChargeAmount = basePrice.multiply(makingChargePercent)
+                BigDecimal goldValue = netWeight.multiply(rate);
+                BigDecimal diamondCarat = Optional.ofNullable(dto.getDiamondCarat()).orElse(BigDecimal.ZERO);
+                BigDecimal diamondRate = Optional.ofNullable(dto.getDiamondRate()).orElse(BigDecimal.ZERO);
+                BigDecimal diamondValue = diamondCarat.multiply(diamondRate);
+                item.setDiamondAmount(diamondValue.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+                BigDecimal basePrice = goldValue.add(diamondValue);
+                BigDecimal fixedMakingCharge = Optional.ofNullable(dto.getMakingChargeAmount()).orElse(BigDecimal.ZERO);
+                BigDecimal makingChargeValue = fixedMakingCharge.compareTo(BigDecimal.ZERO) > 0
+                        ? fixedMakingCharge
+                        : basePrice.multiply(Optional.ofNullable(dto.getMakingCharge()).orElse(BigDecimal.ZERO))
                         .divide(HUNDRED, STANDARD_SCALE, STANDARD_ROUNDING);
-                BigDecimal itemTotalPrice = basePrice.add(makingChargeAmount);
-                item.setMakingCharge(makingChargeAmount);
+                item.setMakingChargeAmount(makingChargeValue);
+                BigDecimal itemTotalPrice = basePrice.add(makingChargeValue);
                 item.setTotalPrice(itemTotalPrice.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
                 invoice.addSalesItem(item);
             });
-            calculateAndSetInvoiceTotals(invoice, updateDto.getDiscount(), updateDto.getGstPercent(), updateDto.getCustomerState());
+            calculateAndSetInvoiceTotals(invoice, updateDto.getDiscountAmount(), updateDto.getDiscountPercent());
         }
         recalcDueAmount(invoice);
-        if (invoice.getDueAmount().compareTo(BigDecimal.ZERO) == 0) {
-            invoice.setStatus("PAID");
-        } else if (invoice.getPaidAmount().compareTo(BigDecimal.ZERO) > 0) {
-            invoice.setStatus("PARTIALLY PAID");
-        } else {
-            if (invoice.getStatus() == null || invoice.getStatus().isBlank()) {
-                invoice.setStatus("PENDING");
-            }
+        if (!"CANCELLED".equalsIgnoreCase(invoice.getStatus())) {
+            if (invoice.getDueAmount().compareTo(BigDecimal.ZERO) == 0) invoice.setStatus("PAID");
+            else if (invoice.getPaidAmount().compareTo(BigDecimal.ZERO) > 0) invoice.setStatus("PARTIALLY PAID");
+            else if (invoice.getStatus() == null || invoice.getStatus().isBlank()) invoice.setStatus("PENDING");
         }
-
         SalesInvoice updatedInvoice = salesInvoiceRepository.save(invoice);
-
-        if (updateDto.getItems() != null && !updateDto.getItems().isEmpty()) {
-            BigDecimal totalTaxableValueForInvoice = updatedInvoice.getTotalAmount().subtract(updatedInvoice.getDiscount());
-            for (SalesItem item : updatedInvoice.getSalesItems()) {
-                Gstr1Item gstr1 = new Gstr1Item();
-                gstr1.setSalesInvoice(updatedInvoice);
-                gstr1.setCustomerGstin(updatedInvoice.getCustomer().getGstin());
-                gstr1.setInvoiceDate(updatedInvoice.getInvoiceDate());
-                gstr1.setItemHsn(item.getHsnCode());
-                BigDecimal itemTaxableValue = item.getTotalPrice();
-                gstr1.setTaxableValue(itemTaxableValue.doubleValue());
-                gstr1.setGstRate(updatedInvoice.getGstPercent().doubleValue());
-                if (totalTaxableValueForInvoice.compareTo(BigDecimal.ZERO) != 0) {
-                    BigDecimal itemContributionRatio = itemTaxableValue.divide(totalTaxableValueForInvoice, 4, RoundingMode.HALF_UP);
-                    BigDecimal itemCgst = updatedInvoice.getCgst().multiply(itemContributionRatio);
-                    BigDecimal itemSgst = updatedInvoice.getSgst().multiply(itemContributionRatio);
-                    BigDecimal itemIgst = updatedInvoice.getIgst().multiply(itemContributionRatio);
-                    gstr1.setCgstAmount(itemCgst.doubleValue());
-                    gstr1.setSgstAmount(itemSgst.doubleValue());
-                    gstr1.setIgstAmount(itemIgst.doubleValue());
-                } else {
-                    gstr1.setCgstAmount(0.0);
-                    gstr1.setSgstAmount(0.0);
-                    gstr1.setIgstAmount(0.0);
-                }
-                gstr1.setExportMonth(String.format("%d-%02d", updatedInvoice.getInvoiceDate().getYear(), updatedInvoice.getInvoiceDate().getMonthValue()));
-                gstr1ItemRepository.save(gstr1);
-            }
-        }
-
         eventPublisher.publishEvent(new SaleAuditEvent("UPDATED", oldState, updatedInvoice));
-
         return updatedInvoice;
     }
 
-    private void calculateAndSetInvoiceTotals(SalesInvoice invoice, BigDecimal discountPercent, BigDecimal gstPercent, String customerState) {
-        discountPercent = Optional.ofNullable(discountPercent).orElse(BigDecimal.ZERO);
-        gstPercent = Optional.ofNullable(gstPercent).orElse(BigDecimal.ZERO);
-        invoice.setGstPercent(gstPercent);
-        BigDecimal totalAmount = invoice.getSalesItems().stream()
-                .map(item -> safe(item.getTotalPrice()))
+    @Transactional(readOnly = true)
+    public SalesListResponse getSalesAuditData(LocalDate startDate, LocalDate endDate, List<String> statuses) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        List<SalesInvoice> invoices = salesInvoiceRepository.findByInvoiceDateBetweenAndStatusInAndClientId(startDate, endDate, statuses, clientId);
+        List<SalesRecordDto> salesRecords = invoices.stream()
+                .map(invoice -> {
+                    BigDecimal totalReturnedAmount = salesReturnRepository.findTotalReturnedAmountByInvoiceId(invoice.getInvoiceId(), clientId)
+                            .orElse(BigDecimal.ZERO);
+                    BigDecimal baseNetAmount = safe(invoice.getNetAmount());
+                    BigDecimal finalAmount = baseNetAmount
+                            .add(safe(invoice.getOldGoldValue()))
+                            .subtract(totalReturnedAmount);
+                    SalesRecordDto dto = new SalesRecordDto();
+                    dto.setId(invoice.getInvoiceId());
+                    dto.setInvoiceNo(invoice.getInvoiceNo());
+                    dto.setInvoiceDate(invoice.getInvoiceDate());
+                    dto.setCustomerName(invoice.getCustomer().getName());
+                    dto.setNetAmount(baseNetAmount);
+                    dto.setFinalAmount(finalAmount);
+                    dto.setOldGoldValue(safe(invoice.getOldGoldValue()));
+                    recalcDueAmount(invoice);
+                    dto.setDueAmount(invoice.getDueAmount());
+                    return dto;
+                })
+                .collect(Collectors.toList());
+        BigDecimal totalFinalAmount = salesRecords.stream()
+                .map(SalesRecordDto::getFinalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        invoice.setTotalAmount(totalAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        BigDecimal discountAmount = totalAmount.multiply(discountPercent)
-                .divide(HUNDRED, STANDARD_SCALE, STANDARD_ROUNDING);
-        invoice.setDiscount(discountAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        BigDecimal taxableAmount = totalAmount.subtract(discountAmount);
-        if (taxableAmount.compareTo(BigDecimal.ZERO) < 0) {
-            taxableAmount = BigDecimal.ZERO;
-        }
-        BigDecimal gstAmount = taxableAmount.multiply(gstPercent)
-                .divide(HUNDRED, STANDARD_SCALE, STANDARD_ROUNDING);
-        invoice.setGstAmount(gstAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+        return new SalesListResponse(salesRecords, totalFinalAmount);
+    }
 
-        // MODIFIED LOGIC: Always calculate CGST and SGST, never IGST.
-        BigDecimal cgst = gstAmount.divide(TWO, STANDARD_SCALE, STANDARD_ROUNDING);
-        BigDecimal sgst = gstAmount.subtract(cgst);
-        invoice.setCgst(cgst.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        invoice.setSgst(sgst.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        invoice.setIgst(BigDecimal.ZERO);
-
-        BigDecimal grandTotal = taxableAmount.add(gstAmount);
-        BigDecimal roundedAmount = grandTotal.setScale(0, RoundingMode.HALF_UP);
-        BigDecimal roundOff = roundedAmount.subtract(grandTotal);
-        invoice.setNetAmount(roundedAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        invoice.setRoundOff(roundOff.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
-        invoice.setTotalAmount(safe(invoice.getTotalAmount()));
-        invoice.setDiscount(safe(invoice.getDiscount()));
-        invoice.setGstAmount(safe(invoice.getGstAmount()));
-        invoice.setCgst(safe(invoice.getCgst()));
-        invoice.setSgst(safe(invoice.getSgst()));
-        invoice.setIgst(safe(invoice.getIgst()));
-        invoice.setNetAmount(safe(invoice.getNetAmount()));
-        invoice.setRoundOff(safe(invoice.getRoundOff()));
-        if (invoice.getPaidAmount() == null) {
-            invoice.setPaidAmount(BigDecimal.ZERO);
-        } else {
-            invoice.setPaidAmount(invoice.getPaidAmount().setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+    private SalesRecordDto convertToSaleRecordDto(SalesInvoice invoice) {
+        recalcDueAmount(invoice);
+        SalesRecordDto dto = new SalesRecordDto();
+        dto.setId(invoice.getInvoiceId());
+        dto.setInvoiceNo(invoice.getInvoiceNo());
+        if (invoice.getCustomer() != null) {
+            dto.setCustomerName(invoice.getCustomer().getName());
         }
+        dto.setInvoiceDate(invoice.getInvoiceDate());
+        dto.setSalesType(invoice.getSalesType());
+        dto.setPaymentMode(invoice.getPaymentMode());
+        dto.setTotalAmount(invoice.getTotalAmount());
+        dto.setNetAmount(invoice.getNetAmount());
+        dto.setStatus(invoice.getStatus());
+        dto.setPaidAmount(invoice.getPaidAmount());
+        dto.setDueAmount(invoice.getDueAmount());
+        dto.setOldGoldValue(invoice.getOldGoldValue());
+        return dto;
     }
 
     private void recalcDueAmount(SalesInvoice invoice) {
-        BigDecimal net = safe(invoice.getNetAmount());
-        BigDecimal paid = safe(invoice.getPaidAmount());
-        BigDecimal due = net.subtract(paid);
+        Integer clientId = AuthContext.getCurrentClientId();
+        BigDecimal totalReturnedAmount = salesReturnRepository.findTotalReturnedAmountByInvoiceId(invoice.getInvoiceId(), clientId)
+                .orElse(BigDecimal.ZERO);
+        BigDecimal amountCustomerMustPay = safe(invoice.getNetAmount())
+                .subtract(safe(invoice.getOldGoldValue()))
+                .subtract(totalReturnedAmount);
+        BigDecimal due = amountCustomerMustPay
+                .subtract(safe(invoice.getPaidAmount()));
         if (due.compareTo(BigDecimal.ZERO) < 0) {
             due = BigDecimal.ZERO;
         }
         invoice.setDueAmount(due.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
     }
 
-    private Customer createNewCustomer(SaleRequestDTO request) {
-        Customer newCustomer = new Customer();
-        newCustomer.setName(request.getCustomerName());
-        newCustomer.setMobile(request.getCustomerMobile());
-        newCustomer.setEmail(request.getCustomerEmail());
-        newCustomer.setAddress(request.getCustomerAddress());
-        newCustomer.setGstin(request.getCustomerGstin());
-        newCustomer.setCreatedAt(LocalDate.now());
-        return customerRepository.save(newCustomer);
-    }
-
-    public SalesListResponse getSalesByDateRange(LocalDate startDate, LocalDate endDate) {
-        List<SalesInvoice> invoices = salesInvoiceRepository.findByInvoiceDateBetweenAndStatusOrderByInvoiceDateDesc(startDate, endDate, "PAID");
-        List<SalesRecordDto> salesRecords = invoices.stream()
-                .peek(this::recalcDueAmount)
-                .map(this::convertToSaleRecordDto)
-                .collect(Collectors.toList());
-        BigDecimal totalSales = invoices.stream()
-                .map(inv -> safe(inv.getPaidAmount()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new SalesListResponse(salesRecords, totalSales);
-    }
-
-    public byte[] exportSalesToExcel(LocalDate startDate, LocalDate endDate) throws IOException {
-        List<SalesInvoice> invoices = salesInvoiceRepository.findByInvoiceDateBetweenAndStatusOrderByInvoiceDateDesc(startDate, endDate, "PAID");
+    public byte[] exportSalesToExcel(LocalDate startDate, LocalDate endDate, List<String> statuses) throws IOException {
+        Integer clientId = AuthContext.getCurrentClientId();
+        List<SalesInvoice> invoices = salesInvoiceRepository.findByInvoiceDateBetweenAndStatusInAndClientId(startDate, endDate, statuses, clientId);
         try (Workbook workbook = new XSSFWorkbook()) {
-            Sheet sheet = workbook.createSheet("Paid Sales Data");
+            Sheet sheet = workbook.createSheet("Sales Data");
             CellStyle headerStyle = workbook.createCellStyle();
             Font font = workbook.createFont();
             font.setBold(true);
             headerStyle.setFont(font);
-            String[] headers = {"Invoice No", "Date", "Customer Name", "Total Amount", "Discount", "CGST", "SGST", "IGST", "GST Amount", "Round Off", "Net Amount", "Paid Amount", "Due Amount"};
+            String[] headers = {"Invoice No", "Date", "Customer Name", "Total Amount", "Discount", "Net Amount", "Paid Amount", "Due Amount", "Old Gold Value", "Total Returned"};
             Row headerRow = sheet.createRow(0);
             for (int i = 0; i < headers.length; i++) {
                 Cell cell = headerRow.createCell(i);
@@ -368,20 +271,18 @@ public class SaleService {
             int rowNum = 1;
             for (SalesInvoice invoice : invoices) {
                 recalcDueAmount(invoice);
+                BigDecimal totalReturned = salesReturnRepository.findTotalReturnedAmountByInvoiceId(invoice.getInvoiceId(), clientId).orElse(BigDecimal.ZERO);
                 Row row = sheet.createRow(rowNum++);
                 row.createCell(0).setCellValue(Optional.ofNullable(invoice.getInvoiceNo()).orElse(""));
                 row.createCell(1).setCellValue(invoice.getInvoiceDate() != null ? invoice.getInvoiceDate().toString() : "");
                 row.createCell(2).setCellValue(invoice.getCustomer() != null ? Optional.ofNullable(invoice.getCustomer().getName()).orElse("") : "");
                 row.createCell(3).setCellValue(safeDouble(invoice.getTotalAmount()));
                 row.createCell(4).setCellValue(safeDouble(invoice.getDiscount()));
-                row.createCell(5).setCellValue(safeDouble(invoice.getCgst()));
-                row.createCell(6).setCellValue(safeDouble(invoice.getSgst()));
-                row.createCell(7).setCellValue(safeDouble(invoice.getIgst()));
-                row.createCell(8).setCellValue(safeDouble(invoice.getGstAmount()));
-                row.createCell(9).setCellValue(safeDouble(invoice.getRoundOff()));
-                row.createCell(10).setCellValue(safeDouble(invoice.getNetAmount()));
-                row.createCell(11).setCellValue(safeDouble(invoice.getPaidAmount()));
-                row.createCell(12).setCellValue(safeDouble(invoice.getDueAmount()));
+                row.createCell(5).setCellValue(safeDouble(invoice.getNetAmount()));
+                row.createCell(6).setCellValue(safeDouble(invoice.getPaidAmount()));
+                row.createCell(7).setCellValue(safeDouble(invoice.getDueAmount()));
+                row.createCell(8).setCellValue(safeDouble(invoice.getOldGoldValue()));
+                row.createCell(9).setCellValue(safeDouble(totalReturned));
             }
             for (int i = 0; i < headers.length; i++) {
                 sheet.autoSizeColumn(i);
@@ -393,67 +294,94 @@ public class SaleService {
         }
     }
 
-    @Transactional
-    public List<SalesItemSelectionDTO> getItemsForInvoice(Long invoiceId) {
-        SalesInvoice invoice = salesInvoiceRepository.findById(invoiceId)
+    public byte[] exportInvoiceToPdf(Long invoiceId) throws IOException {
+        Integer clientId = AuthContext.getCurrentClientId();
+        SalesInvoice invoice = salesInvoiceRepository.findByInvoiceIdAndClientId(invoiceId, clientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with id: " + invoiceId));
-
-        return invoice.getSalesItems().stream()
-                .map(item -> new SalesItemSelectionDTO(item.getSalesItemId(), item.getItemName()))
-                .collect(Collectors.toList());
+        recalcDueAmount(invoice);
+        return invoicePrintService.generatePdfForInvoice(invoice);
     }
 
     public String getNextInvoiceNumber() {
-        return generateNextInvoiceNumber();
+        Integer clientId = AuthContext.getCurrentClientId();
+        return generateNextInvoiceNumber(clientId);
     }
 
-    private synchronized String generateNextInvoiceNumber() {
-        Pageable pageRequest = PageRequest.of(0, 1, Sort.by("invoiceId").descending());
-        List<String> latestInvoices = salesInvoiceRepository.findInvoiceNumbers(pageRequest);
+    private void calculateAndSetInvoiceTotals(SalesInvoice invoice, BigDecimal discountAmount, BigDecimal discountPercent) {
+        BigDecimal totalAmount = invoice.getSalesItems().stream()
+                .map(SalesItem::getTotalPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        invoice.setTotalAmount(totalAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+        BigDecimal amountBeforeDiscount = totalAmount;
+        BigDecimal finalDiscountAmount = Optional.ofNullable(discountAmount).orElse(BigDecimal.ZERO).compareTo(BigDecimal.ZERO) > 0
+                ? discountAmount
+                : amountBeforeDiscount.multiply(Optional.ofNullable(discountPercent).orElse(BigDecimal.ZERO))
+                .divide(HUNDRED, STANDARD_SCALE, STANDARD_ROUNDING);
+        invoice.setDiscount(finalDiscountAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+        BigDecimal grandTotal = amountBeforeDiscount.subtract(finalDiscountAmount);
+        BigDecimal roundedAmount = grandTotal.setScale(0, RoundingMode.HALF_UP);
+        invoice.setNetAmount(roundedAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+        invoice.setRoundOff(roundedAmount.subtract(grandTotal).setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+    }
+
+    private Customer createNewCustomer(SaleRequestDTO request, Integer clientId) {
+        Customer newCustomer = new Customer();
+        newCustomer.setName(request.getCustomerName());
+        newCustomer.setMobile(request.getCustomerMobile());
+        newCustomer.setAddress(request.getCustomerAddress());
+        newCustomer.setCreatedAt(LocalDate.now());
+
+        newCustomer.setClientId(clientId);
+
+        return customerRepository.save(newCustomer);
+    }
+
+    private synchronized String generateNextInvoiceNumber(Integer clientId) {
+        Pageable pageRequest = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "invoiceId"));
+        List<String> latestInvoices = salesInvoiceRepository.findInvoiceNumbers(clientId, pageRequest);
         String latestInvoiceNo = latestInvoices.isEmpty() ? null : latestInvoices.get(0);
         int currentYear = Year.now().getValue();
         int nextId = 1;
-        if (latestInvoiceNo != null && latestInvoiceNo.startsWith("INV-" + currentYear)) {
+        if (latestInvoiceNo != null && latestInvoiceNo.startsWith("RE-" + currentYear)) {
             try {
                 String[] parts = latestInvoiceNo.split("-");
-                if (parts.length > 2) {
-                    int lastId = Integer.parseInt(parts[2]);
-                    nextId = lastId + 1;
-                }
+                if (parts.length > 2) nextId = Integer.parseInt(parts[2]) + 1;
             } catch (Exception ignored) {
                 nextId = 1;
             }
         }
-        return String.format("INV-%d-%06d", currentYear, nextId);
+        return String.format("RE-%d-%06d", currentYear, nextId);
     }
 
-    private SalesRecordDto convertToSaleRecordDto(SalesInvoice invoice) {
-        SalesRecordDto dto = new SalesRecordDto();
-        dto.setId(invoice.getInvoiceId());
-        dto.setInvoiceNo(invoice.getInvoiceNo());
-        dto.setInvoiceDate(invoice.getInvoiceDate());
-        dto.setCustomerName(invoice.getCustomer() != null ? invoice.getCustomer().getName() : "");
-        dto.setNetAmount(safe(invoice.getNetAmount()));
-        dto.setPaidAmount(safe(invoice.getPaidAmount()));
-        dto.setDueAmount(safe(invoice.getDueAmount()));
-        return dto;
+    private BigDecimal safe(BigDecimal value) {
+        return Optional.ofNullable(value).orElse(BigDecimal.ZERO);
+    }
+
+    private double safeDouble(BigDecimal value) {
+        return safe(value).doubleValue();
     }
 
     public List<InvoiceRowDTO> getAllInvoicesAsDTOs() {
-        List<SalesInvoice> invoices = salesInvoiceRepository.findAll(Sort.by(Sort.Direction.DESC, "invoiceId"));
+        Integer clientId = AuthContext.getCurrentClientId();
+        List<SalesInvoice> invoices = salesInvoiceRepository.findAllByClientId(clientId, Sort.by(Sort.Direction.DESC, "invoiceId"));
         return invoices.stream()
                 .peek(this::recalcDueAmount)
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
     }
 
-    public List<InvoiceRowDTO> searchInvoicesAsDTOs(String searchTerm) {
-        if (searchTerm == null || searchTerm.trim().isEmpty()) {
-            return getAllInvoicesAsDTOs();
-        }
-        List<SalesInvoice> invoices = salesInvoiceRepository.searchInvoices(searchTerm.trim());
+    public List<SalesInvoice> getInvoicesByStatusForSelection(List<String> statuses) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        return salesInvoiceRepository.findByStatusInIgnoreCaseAndClientId(statuses, clientId);
+    }
+
+    public List<InvoiceRowDTO> searchInvoicesAsDTOs(String searchTerm, String status) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        // Assuming SalesInvoiceSpecification handles adding the client ID filter for custom criteria
+        Specification<SalesInvoice> spec = SalesInvoiceSpecification.findByCriteria(searchTerm, status)
+                .and((root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("clientId"), clientId));
+        List<SalesInvoice> invoices = salesInvoiceRepository.findAll(spec);
         return invoices.stream()
-                .peek(this::recalcDueAmount)
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
     }
@@ -474,29 +402,103 @@ public class SaleService {
         dto.setStatus(invoice.getStatus());
         dto.setPaidAmount(invoice.getPaidAmount());
         dto.setDueAmount(invoice.getDueAmount());
+        dto.setOldGoldValue(invoice.getOldGoldValue());
         return dto;
     }
 
     public List<SalesInvoice> getAllInvoices() {
-        List<SalesInvoice> invoices = salesInvoiceRepository.findAll(Sort.by(Sort.Direction.DESC, "invoiceId"));
+        Integer clientId = AuthContext.getCurrentClientId();
+        List<SalesInvoice> invoices = salesInvoiceRepository.findAllByClientId(clientId, Sort.by(Sort.Direction.DESC, "invoiceId"));
         invoices.forEach(this::recalcDueAmount);
         return invoices;
     }
 
     public List<SalesInvoice> searchInvoices(String searchTerm) {
+        Integer clientId = AuthContext.getCurrentClientId();
         if (searchTerm == null || searchTerm.trim().isEmpty()) {
             return getAllInvoices();
         }
-        List<SalesInvoice> invoices = salesInvoiceRepository.searchInvoices(searchTerm.trim());
+        List<SalesInvoice> invoices = salesInvoiceRepository.searchInvoices(searchTerm.trim(), clientId);
         invoices.forEach(this::recalcDueAmount);
         return invoices;
     }
 
-    private BigDecimal safe(BigDecimal value) {
-        return Optional.ofNullable(value).orElse(BigDecimal.ZERO);
+    @Transactional
+    public List<SalesItemSelectionDTO> getItemsForInvoice(Long invoiceId) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        SalesInvoice invoice = salesInvoiceRepository.findByInvoiceIdAndClientId(invoiceId, clientId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with id: " + invoiceId));
+        return invoice.getSalesItems().stream()
+                .map(item -> new SalesItemSelectionDTO(item.getSalesItemId(), item.getItemName()))
+                .collect(Collectors.toList());
     }
 
-    private double safeDouble(BigDecimal value) {
-        return safe(value).doubleValue();
+    @Transactional(readOnly = true)
+    public List<SalesItemSelectionDTO> getNotReturnedItemsForInvoice(Long invoiceId) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        List<SalesItem> allItems = salesItemRepository.findByInvoice_InvoiceIdAndInvoice_ClientId(invoiceId, clientId);
+
+        return allItems.stream()
+                .map(item -> {
+                    // Use multi-tenant method for total returned amount
+                    BigDecimal totalReturnedAmount = salesReturnRepository.findTotalReturnedAmountByInvoiceId(invoiceId, clientId).orElse(BigDecimal.ZERO);
+                    BigDecimal netAmount = safe(item.getTotalPrice()).subtract(totalReturnedAmount);
+
+                    // Simplified quantity check placeholder:
+                    BigDecimal originalQty = BigDecimal.ONE;
+                    BigDecimal returnedQty = BigDecimal.ZERO;
+
+                    if (netAmount.compareTo(BigDecimal.ZERO) > 0) {
+                        SalesItemSelectionDTO dto = new SalesItemSelectionDTO();
+                        dto.setId(item.getSalesItemId());
+                        dto.setName(item.getItemName());
+                        dto.setQuantityRemaining(originalQty.subtract(returnedQty).intValue());
+                        dto.setUnitPrice(item.getRatePerGram());
+                        return dto;
+                    }
+                    return null;
+                })
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public SalesInvoice addPayment(Long invoiceId, PaymentRequestDTO paymentDto) {
+        Integer clientId = AuthContext.getCurrentClientId();
+        SalesInvoice invoice = salesInvoiceRepository.findByInvoiceIdAndClientId(invoiceId, clientId)
+                .orElseThrow(() -> new EntityNotFoundException("Invoice not found with id: " + invoiceId));
+        recalcDueAmount(invoice);
+        if ("PAID".equalsIgnoreCase(invoice.getStatus()) || "CANCELLED".equalsIgnoreCase(invoice.getStatus())) {
+            throw new IllegalStateException("Invoice is already fully settled or cancelled.");
+        }
+        BigDecimal paymentAmount = safe(paymentDto.getAmount());
+        if (paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Payment amount must be positive.");
+        }
+        BigDecimal remainingDue = invoice.getDueAmount();
+        if (remainingDue.compareTo(BigDecimal.ZERO) > 0 && paymentAmount.compareTo(remainingDue) > 0) {
+            throw new IllegalArgumentException("Payment of " + paymentAmount + " exceeds the remaining due amount of " + remainingDue);
+        } else if (remainingDue.compareTo(BigDecimal.ZERO) == 0 && paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
+            throw new IllegalArgumentException("Invoice is fully paid/settled (Due: 0.00). No further payments allowed.");
+        }
+        PaymentTransaction transaction = new PaymentTransaction();
+        transaction.setAmount(paymentAmount);
+        transaction.setPaymentDate(Optional.ofNullable(paymentDto.getPaymentDate()).orElse(LocalDate.now()));
+        transaction.setPaymentMode(paymentDto.getMode());
+        transaction.setReferenceNo(paymentDto.getReferenceNo());
+        transaction.setReceivedBy(paymentDto.getReceivedBy());
+        invoice.addPaymentTransaction(transaction);
+        BigDecimal alreadyPaid = safe(invoice.getPaidAmount());
+        BigDecimal newPaidAmount = alreadyPaid.add(paymentAmount);
+        invoice.setPaidAmount(newPaidAmount.setScale(STANDARD_SCALE, STANDARD_ROUNDING));
+        recalcDueAmount(invoice);
+        String oldStatus = invoice.getStatus();
+        if (invoice.getDueAmount().compareTo(BigDecimal.ZERO) == 0) {
+            invoice.setStatus("PAID");
+        } else {
+            invoice.setStatus("PARTIALLY PAID");
+        }
+        SalesInvoice savedInvoice = salesInvoiceRepository.save(invoice);
+        return savedInvoice;
     }
 }

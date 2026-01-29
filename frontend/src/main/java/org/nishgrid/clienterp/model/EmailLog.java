@@ -2,6 +2,8 @@ package org.nishgrid.clienterp.model;
 
 import javafx.beans.property.*;
 
+import java.time.LocalDateTime;
+
 public class EmailLog {
     private final IntegerProperty emailId;
     private final IntegerProperty invoiceId;
@@ -21,24 +23,31 @@ public class EmailLog {
         this.errorMessage = new SimpleStringProperty(errorMessage);
     }
 
-    public int getEmailId() { return emailId.get(); }
-    public IntegerProperty emailIdProperty() { return emailId; }
+    public IntegerProperty emailIdProperty() {
+        return emailId;
+    }
 
-    public int getInvoiceId() { return invoiceId.get(); }
-    public IntegerProperty invoiceIdProperty() { return invoiceId; }
+    public IntegerProperty invoiceIdProperty() {
+        return invoiceId;
+    }
 
-    public int getCustomerId() { return customerId.get(); }
-    public IntegerProperty customerIdProperty() { return customerId; }
+    public IntegerProperty customerIdProperty() {
+        return customerId;
+    }
 
-    public String getEmailAddress() { return emailAddress.get(); }
-    public StringProperty emailAddressProperty() { return emailAddress; }
+    public StringProperty emailAddressProperty() {
+        return emailAddress;
+    }
 
-    public String getStatus() { return status.get(); }
-    public StringProperty statusProperty() { return status; }
+    public StringProperty statusProperty() {
+        return status;
+    }
 
-    public String getSentTime() { return sentTime.get(); }
-    public StringProperty sentTimeProperty() { return sentTime; }
+    public StringProperty sentTimeProperty() {
+        return sentTime;
+    }
 
-    public String getErrorMessage() { return errorMessage.get(); }
-    public StringProperty errorMessageProperty() { return errorMessage; }
+    public StringProperty errorMessageProperty() {
+        return errorMessage;
+    }
 }

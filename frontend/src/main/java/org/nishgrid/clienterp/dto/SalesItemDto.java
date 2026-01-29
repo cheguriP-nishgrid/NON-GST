@@ -12,6 +12,8 @@ public class SalesItemDto {
     private String purity;
     private Double netWeight;
     private BigDecimal ratePerGram;
-    private BigDecimal makingCharge;
+    private BigDecimal makingCharge; // For percentage
+    private BigDecimal makingChargeAmount;
+
     private BigDecimal totalPrice;
 }

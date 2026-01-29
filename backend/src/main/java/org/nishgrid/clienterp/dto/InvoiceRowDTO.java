@@ -17,4 +17,5 @@ public class InvoiceRowDTO {
     private BigDecimal paidAmount;
     private BigDecimal dueAmount;
     private String status;
+    private BigDecimal oldGoldValue;
 }

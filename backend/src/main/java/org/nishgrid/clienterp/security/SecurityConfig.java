@@ -20,7 +20,8 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        .requestMatchers("/api/**", "/h2-console/**").permitAll()
+                        .requestMatchers("/api/**", "/h2-console/**","/api/photo/**","/updates/**","/api/license/client/save").permitAll()
+                        .requestMatchers("/static/**", "/css/**", "/js/**").permitAll()
 
                         .anyRequest().authenticated()
                 );
@@ -31,3 +32,17 @@ public class SecurityConfig {
         return http.build();
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+

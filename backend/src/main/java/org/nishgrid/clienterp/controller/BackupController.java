@@ -28,6 +28,7 @@ public class BackupController {
             response.setContentType("application/zip");
             response.setHeader("Content-Disposition", "attachment; filename=" + zipFileName);
 
+            // Security check is performed inside BackupService.exportSql() via AuthContext
             try (ZipOutputStream zipOut = new ZipOutputStream(response.getOutputStream())) {
                 backupService.exportSql(zipOut);
             }
@@ -47,6 +48,7 @@ public class BackupController {
             response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             response.setHeader("Content-Disposition", "attachment; filename=" + excelFileName);
 
+            // Security check is performed inside BackupService.exportToExcel() via AuthContext
             backupService.exportToExcel(response.getOutputStream());
 
         } catch (IOException e) {
@@ -54,6 +56,7 @@ public class BackupController {
             e.printStackTrace();
         }
     }
+
     @PostMapping("/import/sql")
     public ResponseEntity<String> importSql(@RequestParam("file") MultipartFile file) {
         if (file.isEmpty()) {
@@ -61,6 +64,7 @@ public class BackupController {
         }
 
         try {
+            // Security check is performed inside BackupService.importSql() via AuthContext
             backupService.importSql(file);
             return ResponseEntity.ok("Database restored successfully from " + file.getOriginalFilename());
         } catch (RuntimeException e) {

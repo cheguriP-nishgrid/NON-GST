@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 import org.nishgrid.clienterp.dto.SaleUpdateDTO;
 import org.nishgrid.clienterp.dto.SalesInvoiceDto;
 import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
 
 import java.io.IOException;
 import java.net.URI;
@@ -27,18 +28,28 @@ public class SalesEditController {
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ApiService apiService = new ApiService();
     private Long currentInvoiceId;
     private boolean saved = false;
 
     @FXML
     public void initialize() {
+        // Status options should reflect the possibilities for an existing invoice, often limited to CANCELLED or status changes handled by the backend service based on payment/return state.
         statusComboBox.setItems(FXCollections.observableArrayList( "CANCELLED"));
     }
 
     public void loadInvoiceData(Long invoiceId) {
+        if (!AuthContext.isAuthenticated()) {
+            showAlert("Authentication Error", "Please log in to load invoice data.");
+            return;
+        }
+
         this.currentInvoiceId = invoiceId;
         String url = ApiService.getBaseUrl() + "/sales/" + invoiceId;
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+
+        // FIX: Add Authorization header
+        HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
+                .uri(URI.create(url)).GET().build();
 
         httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenAccept(response -> {
@@ -48,8 +59,15 @@ public class SalesEditController {
                             Platform.runLater(() -> populateForm(invoice));
                         } catch (IOException e) {
                             e.printStackTrace();
+                            Platform.runLater(() -> showAlert("Data Error", "Failed to parse invoice details."));
                         }
+                    } else {
+                        Platform.runLater(() -> showAlert("Load Failed", "Server returned status: " + response.statusCode()));
                     }
+                })
+                .exceptionally(e -> {
+                    Platform.runLater(() -> showAlert("Network Error", "Could not connect to server."));
+                    return null;
                 });
     }
 
@@ -57,38 +75,55 @@ public class SalesEditController {
         invoiceNoLabel.setText(invoice.getInvoiceNo());
         invoiceDatePicker.setValue(invoice.getInvoiceDate());
         paymentModeField.setText(invoice.getPaymentMode());
-        statusComboBox.setValue(invoice.getStatus());
+        // Select the current status if it exists in the ComboBox options
+        if (statusComboBox.getItems().contains(invoice.getStatus())) {
+            statusComboBox.setValue(invoice.getStatus());
+        }
         remarksArea.setText(invoice.getRemarks());
     }
 
     @FXML
     private void handleSave() {
+        if (!AuthContext.isAuthenticated()) {
+            showAlert("Authentication Error", "Please log in to save changes.");
+            return;
+        }
+
         SaleUpdateDTO updateDto = new SaleUpdateDTO();
         updateDto.setInvoiceDate(invoiceDatePicker.getValue());
         updateDto.setPaymentMode(paymentModeField.getText());
+       
         updateDto.setStatus(statusComboBox.getValue());
         updateDto.setRemarks(remarksArea.getText());
 
         try {
             String requestBody = objectMapper.writeValueAsString(updateDto);
             String url = ApiService.getBaseUrl() + "/sales/" + currentInvoiceId;
-            HttpRequest request = HttpRequest.newBuilder()
+
+            // FIX: Add Authorization header
+            HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
                     .uri(URI.create(url))
                     .header("Content-Type", "application/json")
                     .PUT(HttpRequest.BodyPublishers.ofString(requestBody))
                     .build();
 
             httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                    .thenAccept(response -> {
+                    .thenAccept(response -> Platform.runLater(() -> {
                         if (response.statusCode() == 200) {
                             this.saved = true;
-                            Platform.runLater(this::handleCancel);
+                            showAlert("Success", "Invoice updated successfully!");
+                            handleCancel();
                         } else {
-                            Platform.runLater(() -> showAlert("Update Failed", "Server says: " + response.body()));
+                            showAlert("Update Failed", "Server says: " + response.body());
                         }
+                    }))
+                    .exceptionally(e -> {
+                        Platform.runLater(() -> showAlert("Network Error", "Could not connect to server: " + e.getMessage()));
+                        return null;
                     });
         } catch (Exception e) {
             e.printStackTrace();
+            showAlert("Client Error", "An error occurred while preparing the request.");
         }
     }
 

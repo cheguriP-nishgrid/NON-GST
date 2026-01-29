@@ -1,43 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.geometry.Insets?>
+<?import javafx.scene.text.Font?>
 
-<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="org.nishgrid.clienterp.controller.EmailLogController">
-    <top>
-        <Label text="Email Logs"
-               style="-fx-font-size: 18px; -fx-font-weight: bold;"
-               BorderPane.alignment="CENTER"/>
-    </top>
-
-    <center>
-        <VBox spacing="10">
-            <padding>
-                <Insets top="15" right="15" bottom="15" left="15"/>
-            </padding>
-            <TableView fx:id="emailLogsTable" prefHeight="400">
-                <columns>
-                    <TableColumn fx:id="emailIdCol" text="Email ID" prefWidth="80"/>
-                    <TableColumn fx:id="invoiceIdCol" text="Invoice ID" prefWidth="100"/>
-                    <TableColumn fx:id="customerIdCol" text="Customer ID" prefWidth="100"/>
-                    <TableColumn fx:id="emailAddressCol" text="Email Address" prefWidth="200"/>
-                    <TableColumn fx:id="statusCol" text="Status" prefWidth="100"/>
-                    <TableColumn fx:id="sentTimeCol" text="Sent Time" prefWidth="180"/>
-                    <TableColumn fx:id="errorCol" text="Error Message" prefWidth="250"/>
-                </columns>
-            </TableView>
-        </VBox>
-    </center>
-
-    <padding>
-        <Insets top="10" right="10" bottom="10" left="10"/>
-    </padding>
-    <bottom>
-        <HBox alignment="CENTER_RIGHT" spacing="10">
-            <padding>
-                <Insets top="10" right="10" bottom="10" left="10" />
-            </padding>
-            <Button fx:id="refreshButton" text="Refresh"/>
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="10.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.nishgrid.clienterp.controller.EmailLogController">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label text="Email Logs">
+                <font>
+                    <Font name="System Bold" size="24.0" />
+                </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="refreshButton" text="Refresh" />
         </HBox>
-    </bottom>
-</BorderPane>
+        <TableView fx:id="emailLogsTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="emailIdCol" prefWidth="75.0" text="Email ID" />
+                <TableColumn fx:id="invoiceIdCol" prefWidth="75.0" text="Invoice ID" />
+                <TableColumn fx:id="customerIdCol" prefWidth="75.0" text="Customer ID" />
+                <TableColumn fx:id="emailAddressCol" prefWidth="150.0" text="Email Address" />
+                <TableColumn fx:id="statusCol" prefWidth="100.0" text="Status" />
+                <TableColumn fx:id="sentTimeCol" prefWidth="150.0" text="Sent Time" />
+                <TableColumn fx:id="errorCol" prefWidth="250.0" text="Error Message" />
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+            </columnResizePolicy>
+        </TableView>
+    </children>
+</VBox>

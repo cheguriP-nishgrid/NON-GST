@@ -1,6 +1,6 @@
 package org.nishgrid.clienterp.dto;
 
-import org.nishgrid.clienterp.model.SalesSummaryReport.ReportType;
+import org.nishgrid.clienterp.model.SalesSummaryReport.ReportType; // Uses model's Enum
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 

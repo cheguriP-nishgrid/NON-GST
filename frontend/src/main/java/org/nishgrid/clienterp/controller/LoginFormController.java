@@ -2,6 +2,7 @@ package org.nishgrid.clienterp.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -10,6 +11,10 @@ import javafx.scene.control.*;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.event.ActionEvent;
+import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
+import org.nishgrid.clienterp.util.ConfigManager;
+import org.nishgrid.clienterp.util.SystemInfo;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -44,6 +49,7 @@ public class LoginFormController {
 
     @FXML
     private void handleLogin() {
+
         String email = emailField.getText().trim();
         String password = passwordField.getText();
 
@@ -52,33 +58,72 @@ public class LoginFormController {
             return;
         }
 
-        Map<String, String> payload = Map.of("email", email, "password", password);
+        setMessage("Logging in...", "blue");
 
-        try {
-            Map<String, Object> response = postRequest("https://client-nishgrid.co.in/api/login", payload);
+        Task<Void> loginTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
 
-            String status = (String) response.get("status");
-            String message = (String) response.get("message");
+                Map<String, String> loginPayload =
+                        Map.of("email", email, "password", password);
 
-            if ("SUCCESS".equalsIgnoreCase(status)) {
-                setMessage(message, "green");
+                String loginEndpoint = ApiService.getBaseUrl() + "/login";
+                Map<String, Object> loginResponse =
+                        postRequest(loginEndpoint, loginPayload);
 
-                // Open dashboard
-                openDashboard("/fxml/Admin1Dashboard.fxml", "Dashboard");
+                if (!"SUCCESS".equalsIgnoreCase((String) loginResponse.get("status"))) {
+                    throw new RuntimeException((String) loginResponse.get("message"));
+                }
 
-                // Close login window
-                Stage currentStage = (Stage) loginButton.getScene().getWindow();
-                currentStage.close();
+                String jwtToken = (String) loginResponse.get("token");
+                Number clientId = (Number) loginResponse.get("clientId");
 
-            } else {
-                setMessage(message != null ? message : "Login failed.", "red");
+                if (jwtToken == null || clientId == null) {
+                    throw new RuntimeException("Missing token or clientId");
+                }
+
+                AuthContext.setJwtToken(jwtToken);
+                AuthContext.setClientId(clientId.intValue());
+
+                ConfigManager config = ConfigManager.getInstance();
+                String licenseKey = config.getLicenseKey();
+                String systemId = config.getSystemId();
+
+                if (licenseKey == null || systemId == null) {
+                    throw new RuntimeException("License or systemId missing");
+                }
+
+                String validateEndpoint =
+                        ApiService.getLicenseUrl() + "/licenses/validate";
+
+                postRequest(validateEndpoint,
+                        Map.of("licenseKey", licenseKey, "systemId", systemId));
+
+                return null;
             }
+        };
 
-        } catch (Exception ex) {
+        loginTask.setOnSucceeded(e -> {
+            Platform.runLater(() -> {
+                openDashboard("/fxml/Admin1Dashboard.fxml",
+                        "Dashboard-Estimated Software");
+
+                Stage stage =
+                        (Stage) loginButton.getScene().getWindow();
+                stage.close();
+            });
+        });
+
+        loginTask.setOnFailed(e -> {
+            Throwable ex = loginTask.getException();
             ex.printStackTrace();
-            setMessage("Error: " + ex.getMessage(), "red");
-        }
+            Platform.runLater(() ->
+                    setMessage("Login failed: " + ex.getMessage(), "red"));
+        });
+
+        new Thread(loginTask).start();
     }
+
 
     private Map<String, Object> postRequest(String urlStr, Map<String, String> payload) throws Exception {
         URL url = new URL(urlStr);
@@ -91,7 +136,23 @@ public class LoginFormController {
             objectMapper.writeValue(os, payload);
         }
 
-        InputStream is = (conn.getResponseCode() < 400) ? conn.getInputStream() : conn.getErrorStream();
+        int responseCode = conn.getResponseCode();
+        InputStream is;
+
+        if (responseCode < 400) {
+            is = conn.getInputStream();
+        } else {
+            is = conn.getErrorStream();
+
+            if (is == null) {
+                return Map.of(
+                        "status", "ERROR",
+                        "message", "Request failed (Code: " + responseCode + ")"
+                );
+            }
+        }
+
+        // NOTE: The readValue needs to handle the mixed types (String, Number) returned by the login endpoint
         return objectMapper.readValue(is, Map.class);
     }
 
@@ -103,7 +164,6 @@ public class LoginFormController {
             Stage stage = new Stage();
             stage.setTitle(title);
 
-            // Safe icon loading
             InputStream iconStream = getClass().getResourceAsStream("/images/logo.png");
             if (iconStream != null) {
                 stage.getIcons().add(new javafx.scene.image.Image(iconStream));
@@ -112,7 +172,7 @@ public class LoginFormController {
             }
 
             stage.setScene(scene);
-            stage.initStyle(StageStyle.DECORATED); // normal window panel
+            stage.initStyle(StageStyle.DECORATED);
             stage.setResizable(true);
             stage.setWidth(1200);
             stage.setHeight(700);
@@ -136,10 +196,10 @@ public class LoginFormController {
     }
 
     @FXML
-    private void handleForgotPassword() { /* implement if needed */ }
+    private void handleForgotPassword() { }
 
     @FXML
-    private void handleSignInClick() { /* implement if needed */ }
+    private void handleSignInClick() { }
 
     @FXML
     private void handleMinimize(ActionEvent event) {

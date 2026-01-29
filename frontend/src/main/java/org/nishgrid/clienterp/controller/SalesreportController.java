@@ -11,6 +11,7 @@ import javafx.stage.FileChooser;
 import org.nishgrid.clienterp.dto.SalesReportDTO;
 import org.nishgrid.clienterp.model.SalesReport;
 import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
 import org.nishgrid.clienterp.util.DateUtils;
 
 import java.io.File;
@@ -37,11 +38,12 @@ public class SalesreportController {
     @FXML private TableView<SalesReport> reportTable;
     @FXML private TableColumn<SalesReport, Long> idCol;
     @FXML private TableColumn<SalesReport, String> dateCol, typeCol, generatedOnCol;
-    @FXML private TableColumn<SalesReport, BigDecimal> salesCol, taxCol, discountCol;
+    @FXML private TableColumn<SalesReport, BigDecimal> salesCol, discountCol;
     @FXML private TableColumn<SalesReport, Integer> itemsCol, customersCol;
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ApiService apiService = new ApiService();
     private final String API_BASE_URL = ApiService.getBaseUrl() + "/reports";
     private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -71,14 +73,12 @@ public class SalesreportController {
         dateCol.setCellValueFactory(data -> data.getValue().reportDateProperty());
         typeCol.setCellValueFactory(data -> data.getValue().reportTypeProperty());
         salesCol.setCellValueFactory(data -> data.getValue().totalSalesProperty());
-        taxCol.setCellValueFactory(data -> data.getValue().totalTaxProperty());
         discountCol.setCellValueFactory(data -> data.getValue().totalDiscountProperty());
         itemsCol.setCellValueFactory(data -> data.getValue().totalItemsSoldProperty().asObject());
         customersCol.setCellValueFactory(data -> data.getValue().totalCustomersProperty().asObject());
         generatedOnCol.setCellValueFactory(data -> data.getValue().generatedOnProperty());
 
         formatCurrencyColumn(salesCol);
-        formatCurrencyColumn(taxCol);
         formatCurrencyColumn(discountCol);
     }
 
@@ -107,13 +107,20 @@ public class SalesreportController {
     }
 
     private void loadReports() {
+        if (!AuthContext.isAuthenticated()) {
+            showAlert("Authentication required. Please log in.");
+            return;
+        }
+
         String type = reportTypeFilter.getValue();
         String url = API_BASE_URL;
         if (type != null && !"ALL".equals(type)) {
             url += "?type=" + type;
         }
 
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+        HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
+                .uri(URI.create(url)).GET().build();
+
         httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenAccept(response -> {
             if (response.statusCode() == 200) {
                 try {
@@ -134,6 +141,11 @@ public class SalesreportController {
 
     @FXML
     private void handleGenerateReport() {
+        if (!AuthContext.isAuthenticated()) {
+            showAlert("Authentication required to generate reports.");
+            return;
+        }
+
         String reportType = generateTypeBox.getValue();
         LocalDate startDate = generateDatePicker.getValue();
         LocalDate endDate = generateEndDatePicker.getValue();
@@ -157,7 +169,7 @@ public class SalesreportController {
 
         try {
             String jsonPayload = objectMapper.writeValueAsString(payload);
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
                     .uri(URI.create(API_BASE_URL + "/generate"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
@@ -184,6 +196,11 @@ public class SalesreportController {
 
     @FXML
     private void handleDownload() {
+        if (!AuthContext.isAuthenticated()) {
+            showAlert("Authentication required to download reports.");
+            return;
+        }
+
         SalesReport selected = reportTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             showAlert("Please select a report to download.");
@@ -191,7 +208,8 @@ public class SalesreportController {
         }
 
         String url = API_BASE_URL + "/" + selected.getReportId() + "/download";
-        HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+        HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
+                .uri(URI.create(url)).GET().build();
 
         httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).thenAccept(response -> {
             if (response.statusCode() == 200) {
@@ -228,7 +246,6 @@ public class SalesreportController {
                 dto.getReportDate().toString(),
                 dto.getReportType(),
                 dto.getTotalSales(),
-                dto.getTotalTax(),
                 dto.getTotalDiscount(),
                 dto.getTotalItemsSold(),
                 dto.getTotalCustomers(),

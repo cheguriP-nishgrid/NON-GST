@@ -5,34 +5,89 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public class SalesRecordFX {
-    private final LongProperty id;
-    private final StringProperty invoiceNo;
-    private final ObjectProperty<LocalDate> invoiceDate;
-    private final StringProperty customerName;
-    private final ObjectProperty<BigDecimal> netAmount;
 
-    public SalesRecordFX(Long id, String invoiceNo, LocalDate invoiceDate, String customerName, BigDecimal netAmount) {
+    private final SimpleLongProperty id;
+    private final SimpleStringProperty invoiceNo;
+    private final SimpleObjectProperty<LocalDate> invoiceDate;
+    private final SimpleStringProperty customerName;
+    private final SimpleObjectProperty<BigDecimal> finalAmount;
+    private final SimpleObjectProperty<BigDecimal> oldGoldValue;
+    private final SimpleObjectProperty<BigDecimal> dueAmount;
+
+
+    public SalesRecordFX(Long id, String invoiceNo, LocalDate invoiceDate, String customerName, BigDecimal finalAmount) {
         this.id = new SimpleLongProperty(id);
         this.invoiceNo = new SimpleStringProperty(invoiceNo);
         this.invoiceDate = new SimpleObjectProperty<>(invoiceDate);
         this.customerName = new SimpleStringProperty(customerName);
-        this.netAmount = new SimpleObjectProperty<>(netAmount);
+        this.finalAmount = new SimpleObjectProperty<>(finalAmount);
+        this.oldGoldValue = new SimpleObjectProperty<>(BigDecimal.ZERO);
+        this.dueAmount = new SimpleObjectProperty<>(BigDecimal.ZERO);
     }
 
-    public long getId() { return id.get(); }
-    public LongProperty idProperty() { return id; }
+    public long getId() {
+        return id.get();
+    }
 
-    public String getInvoiceNo() { return invoiceNo.get(); }
-    public StringProperty invoiceNoProperty() { return invoiceNo; }
+    public SimpleLongProperty idProperty() {
+        return id;
+    }
 
-    public LocalDate getInvoiceDate() { return invoiceDate.get(); }
-    public ObjectProperty<LocalDate> invoiceDateProperty() { return invoiceDate; }
+    public String getInvoiceNo() {
+        return invoiceNo.get();
+    }
 
-    public String getCustomerName() { return customerName.get(); }
-    public StringProperty customerNameProperty() { return customerName; }
+    public SimpleStringProperty invoiceNoProperty() {
+        return invoiceNo;
+    }
 
-    public BigDecimal getNetAmount() { return netAmount.get(); }
+    public LocalDate getInvoiceDate() {
+        return invoiceDate.get();
+    }
 
-    // This is the corrected method
-    public ObjectProperty<BigDecimal> netAmountProperty() { return netAmount; }
+    public SimpleObjectProperty<LocalDate> invoiceDateProperty() {
+        return invoiceDate;
+    }
+
+    public String getCustomerName() {
+        return customerName.get();
+    }
+
+    public SimpleStringProperty customerNameProperty() {
+        return customerName;
+    }
+
+    public BigDecimal getFinalAmount() {
+        return finalAmount.get();
+    }
+
+    public SimpleObjectProperty<BigDecimal> finalAmountProperty() {
+        return finalAmount;
+    }
+
+    // New getters and setters for oldGoldValue
+    public BigDecimal getOldGoldValue() {
+        return oldGoldValue.get();
+    }
+
+    public SimpleObjectProperty<BigDecimal> oldGoldValueProperty() {
+        return oldGoldValue;
+    }
+
+    public void setOldGoldValue(BigDecimal oldGoldValue) {
+        this.oldGoldValue.set(oldGoldValue);
+    }
+
+    // New getters and setters for dueAmount
+    public BigDecimal getDueAmount() {
+        return dueAmount.get();
+    }
+
+    public SimpleObjectProperty<BigDecimal> dueAmountProperty() {
+        return dueAmount;
+    }
+
+    public void setDueAmount(BigDecimal dueAmount) {
+        this.dueAmount.set(dueAmount);
+    }
 }

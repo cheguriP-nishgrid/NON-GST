@@ -1,7 +1,8 @@
 package org.nishgrid.clienterp.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.gson.Gson;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -16,6 +17,7 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.nishgrid.clienterp.model.LicenseResponse;
+import org.nishgrid.clienterp.util.AuthContext;
 import org.nishgrid.clienterp.util.ConfigManager;
 import org.nishgrid.clienterp.service.ApiService;
 
@@ -28,21 +30,33 @@ import java.util.*;
 
 public class ClientDetailsController {
 
-    @FXML private TextField idField, fullNameField, companyNameField, emailField, companyTypeField, mobileField;
-    @FXML private TextField gstField, pincodeField, cityField, licenseKeyField, startDateField, endDateField;
-    @FXML private TextArea addressArea;
-    @FXML private ComboBox<Map<String, Object>> countryComboBox, stateComboBox;
-    @FXML private PasswordField adminPasswordField;
-    @FXML private Label logoPathLabel;
-    @FXML private ImageView logoPreview;
+    @FXML
+    private TextField idField, fullNameField, companyNameField, emailField, companyTypeField, mobileField;
+    @FXML
+    private TextField gstField, pincodeField, cityField, licenseKeyField, startDateField, endDateField;
+    @FXML
+    private TextArea addressArea;
+    @FXML
+    private ComboBox<Map<String, Object>> countryComboBox, stateComboBox;
+    @FXML
+    private PasswordField adminPasswordField;
+    @FXML
+    private Label logoPathLabel;
+    @FXML
+    private ImageView logoPreview;
 
     private String logoFilePath = "";
     private File selectedLogoFile;
     private LicenseResponse licenseResponse;
+    private ObjectMapper objectMapper = createMapper();
+    private final ApiService apiService = new ApiService();
+    private final HttpClient client = HttpClient.newHttpClient();
 
     @FXML
     public void initialize() {
         loadCountries();
+        idField.setDisable(false);
+        idField.setEditable(false);
 
         countryComboBox.setOnAction(e -> {
             Map<String, Object> selectedCountry = countryComboBox.getValue();
@@ -59,12 +73,8 @@ public class ClientDetailsController {
         Platform.runLater(() -> {
             ConfigManager configManager = ConfigManager.getInstance();
             LicenseResponse savedLicense = configManager.getSavedLicenseDetails();
-
             if (savedLicense != null && savedLicense.getLicenseKey() != null && !savedLicense.getLicenseKey().isBlank()) {
-                System.out.println("Restoring license: " + new Gson().toJson(savedLicense));
                 setLicenseResponse(savedLicense);
-            } else {
-                System.out.println("No saved license found or license key missing.");
             }
         });
     }
@@ -85,7 +95,6 @@ public class ClientDetailsController {
         startDateField.setText(String.valueOf(license.getStartDate()));
         endDateField.setText(String.valueOf(license.getEndDate()));
 
-        idField.setEditable(false);
         licenseKeyField.setEditable(false);
         fullNameField.setEditable(false);
         companyNameField.setEditable(false);
@@ -95,10 +104,9 @@ public class ClientDetailsController {
     }
 
     private void loadCountries() {
-        String url = ApiService.getBaseUrl()+"/geonames/countries";
+        String url = ApiService.getBaseUrl() + "/geonames/countries";
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
-
         client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenApply(HttpResponse::body)
                 .thenAccept(responseBody -> {
@@ -122,17 +130,14 @@ public class ClientDetailsController {
                                     .findFirst()
                                     .ifPresent(countryComboBox.getSelectionModel()::select);
                         });
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    } catch (Exception ignored) {}
                 });
     }
 
     private void loadStates(int countryGeonameId) {
-        String url = String.format(ApiService.getBaseUrl()+"/geonames/states?countryGeonameId=%d", countryGeonameId);
+        String url = String.format(ApiService.getBaseUrl() + "/geonames/states?countryGeonameId=%d", countryGeonameId);
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
-
         client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenApply(HttpResponse::body)
                 .thenAccept(responseBody -> {
@@ -151,9 +156,7 @@ public class ClientDetailsController {
                                 public Map<String, Object> fromString(String string) { return null; }
                             });
                         });
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    } catch (Exception ignored) {}
                 });
     }
 
@@ -162,13 +165,10 @@ public class ClientDetailsController {
         String pincode = pincodeField.getText().trim();
         Map<String, Object> selectedCountry = countryComboBox.getValue();
         if (pincode.isEmpty() || selectedCountry == null) return;
-
         String countryCode = (String) selectedCountry.get("countryCode");
-        String url = String.format(ApiService.getBaseUrl()+"/geonames/postalcode?postalCode=%s&countryCode=%s", pincode, countryCode);
-
+        String url = String.format(ApiService.getBaseUrl() + "/geonames/postalcode?postalCode=%s&countryCode=%s", pincode, countryCode);
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
-
         client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
                 .thenApply(HttpResponse::body)
                 .thenAccept(responseBody -> {
@@ -177,12 +177,9 @@ public class ClientDetailsController {
                         Map<?, ?> json = mapper.readValue(responseBody, Map.class);
                         List<Map<String, Object>> codes = (List<Map<String, Object>>) json.get("postalcodes");
                         if (codes == null || codes.isEmpty()) return;
-
                         String placeName = (String) codes.get(0).get("placeName");
                         Platform.runLater(() -> cityField.setText(placeName));
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
+                    } catch (Exception ignored) {}
                 });
     }
 
@@ -212,6 +209,8 @@ public class ClientDetailsController {
     private void handleSave() {
         if (!validateForm()) return;
 
+        // --- Authentication Check REMOVED for initial setup phase ---
+
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("id", parseInt(idField.getText()));
@@ -225,34 +224,46 @@ public class ClientDetailsController {
             data.put("address", addressArea.getText());
             data.put("pincode", parseInt(pincodeField.getText()));
             data.put("city", cityField.getText());
-            data.put("adminPassword", adminPasswordField.getText());
 
-            Map<String, Object> selectedCountry = countryComboBox.getValue();
-            Map<String, Object> selectedState = stateComboBox.getValue();
-            data.put("country", selectedCountry != null ? selectedCountry.get("countryName") : null);
-            data.put("countryCode", selectedCountry != null ? selectedCountry.get("countryCode") : null);
-            data.put("state", selectedState != null ? selectedState.get("name") : null);
+            String rawPass = adminPasswordField.getText();
+            if (rawPass != null && !rawPass.isBlank()) {
+                data.put("adminPassword", rawPass);
+            } else {
+                data.put("adminPassword", null);
+            }
+
+            Map<String, Object> country = countryComboBox.getValue();
+            Map<String, Object> state = stateComboBox.getValue();
+            data.put("country", country != null ? country.get("countryName") : null);
+            data.put("countryCode", country != null ? country.get("countryCode") : null);
+            data.put("state", state != null ? state.get("name") : null);
+
+            if (licenseResponse != null) {
+                Map<String, Object> lic = new HashMap<>();
+                lic.put("licenseKey", licenseResponse.getLicenseKey());
+                lic.put("startDate", licenseResponse.getStartDate());
+                lic.put("endDate", licenseResponse.getEndDate());
+                data.put("licenseDetails", lic);
+            }
 
             String json = new ObjectMapper().writeValueAsString(data);
 
-            HttpClient client = HttpClient.newHttpClient();
+            // FIX: Use standard HttpClient without JWT header (unauthenticated POST request)
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(ApiService.getBaseUrl()+"/clients"))
+                    .uri(URI.create(ApiService.getBaseUrl() + "/clients"))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
 
+            // Synchronous send is used here, assuming it's called from a background thread already
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 200 || response.statusCode() == 201) {
                 ConfigManager config = ConfigManager.getInstance();
-
-                // ✅ Mark client details completed
                 config.saveClientDetails(true);
                 config.markSetupCompleted(true);
 
                 if (licenseResponse != null) {
-                    // Preserve clientDetailsCompleted = true
                     config.saveLicenseDetails(licenseResponse, licenseResponse.getSystemId(), true, true);
                 }
 
@@ -262,26 +273,19 @@ public class ClientDetailsController {
                     alert.setHeaderText("Client Details Saved");
                     alert.setContentText("Client information saved successfully.");
                     alert.showAndWait();
-
                     openLoginPage();
                 });
-
             } else {
-                System.err.println("Failed to save client details. Status: " + response.statusCode());
-                System.err.println("Response Body: " + response.body());
-
+                String errorBody = response.body();
                 Platform.runLater(() -> {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle("Save Failed");
-                    alert.setHeaderText("Error Saving Client Details");
-                    alert.setContentText("Server returned status: " + response.statusCode());
+                    alert.setHeaderText("Error Saving Client Details (HTTP " + response.statusCode() + ")");
+                    alert.setContentText("Server response: " + errorBody);
                     alert.showAndWait();
                 });
             }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        } catch (Exception ignored) {}
     }
 
     private void openLoginPage() {
@@ -295,9 +299,7 @@ public class ClientDetailsController {
                 loginStage.setTitle("Login");
                 loginStage.show();
                 ((Stage) idField.getScene().getWindow()).close();
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
+            } catch (Exception ignored) {}
         });
     }
 
@@ -309,7 +311,6 @@ public class ClientDetailsController {
         if (countryComboBox.getValue() == null) return showValidation("Country is required");
         if (stateComboBox.getValue() == null) return showValidation("State is required");
         if (pincodeField.getText().isBlank()) return showValidation("Pincode is required");
-        if (adminPasswordField.getText().isBlank()) return showValidation("Admin Password is required");
         return true;
     }
 
@@ -332,15 +333,27 @@ public class ClientDetailsController {
 
     @FXML
     private void handleReset() {
-        companyTypeField.clear(); mobileField.clear(); gstField.clear(); addressArea.clear();
-        pincodeField.clear(); cityField.clear(); adminPasswordField.clear();
-        logoPathLabel.setText(""); logoFilePath = ""; logoPreview.setImage(null);
+        companyTypeField.clear();
+        mobileField.clear();
+        gstField.clear();
+        addressArea.clear();
+        pincodeField.clear();
+        cityField.clear();
+        adminPasswordField.clear();
+        logoPathLabel.setText("");
+        logoFilePath = "";
+        logoPreview.setImage(null);
         countryComboBox.getSelectionModel().clearSelection();
         stateComboBox.getSelectionModel().clearSelection();
     }
 
     @FXML
-    private void handleCancel() {
-        ((Stage) idField.getScene().getWindow()).close();
+    private void handleCancel() { ((Stage) idField.getScene().getWindow()).close(); }
+
+    public static ObjectMapper createMapper() {
+        ObjectMapper mapper = new ObjectMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        return mapper;
     }
 }

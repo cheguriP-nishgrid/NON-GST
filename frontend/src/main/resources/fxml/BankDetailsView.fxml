@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -53,6 +54,9 @@
                         <Label fx:id="selectedFileLabel" text="No file selected" />
                     </children>
                 </HBox>
+
+                <Label text="QR Code Preview:" GridPane.columnIndex="0" GridPane.rowIndex="4" />
+                <ImageView fx:id="qrCodeImageView" fitHeight="150.0" fitWidth="150.0" pickOnBounds="true" preserveRatio="true" GridPane.columnIndex="1" GridPane.rowIndex="4" />
             </children>
         </GridPane>
 

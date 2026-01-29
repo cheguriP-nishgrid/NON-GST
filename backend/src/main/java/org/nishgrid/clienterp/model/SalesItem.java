@@ -17,37 +17,31 @@ public class SalesItem {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long salesItemId;
 
+    // --- NEW: Client ID Foreign Key (for direct queries/consistency) ---
+    @Column(name = "client_id", nullable = false)
+    private Integer clientId;
+    // ------------------------------------------------------------------
+
     private String itemName;
     private String hsnCode;
     private String purity;
     private Double grossWeight;
-    private Double netWeight; // used as "quantity" for returns
+    private Double netWeight;
     private BigDecimal ratePerGram;
+
     private BigDecimal makingCharge;
+    private BigDecimal makingChargeAmount;
+
+    private BigDecimal diamondCarat;
+    private BigDecimal diamondRate;
+    private BigDecimal diamondAmount;
+
     private BigDecimal totalPrice;
-    private BigDecimal discountPercent;
-    private BigDecimal subTotal;
 
     @JsonBackReference
     @ManyToOne
     @JoinColumn(name = "invoice_id")
     private SalesInvoice invoice;
-
-    public BigDecimal getDiscountPercent() {
-        return discountPercent != null ? discountPercent : BigDecimal.ZERO;
-    }
-
-    public BigDecimal getSubTotal() {
-        if (subTotal != null) return subTotal;
-        BigDecimal weight = netWeight != null ? BigDecimal.valueOf(netWeight) : BigDecimal.ZERO;
-        BigDecimal rate = ratePerGram != null ? ratePerGram : BigDecimal.ZERO;
-        BigDecimal making = makingCharge != null ? makingCharge : BigDecimal.ZERO;
-        BigDecimal gross = rate.add(making).multiply(weight);
-        if (discountPercent != null) {
-            return gross.subtract(gross.multiply(discountPercent).divide(BigDecimal.valueOf(100)));
-        }
-        return gross;
-    }
 
     public String getName() {
         return itemName;

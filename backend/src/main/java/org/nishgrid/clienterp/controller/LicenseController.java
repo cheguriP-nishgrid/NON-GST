@@ -31,6 +31,11 @@ public class LicenseController {
         }
         return ResponseEntity.ok(response);
     }
+    @PostMapping("/save-valid")
+    public ResponseEntity<LicenseResponse> saveValidLicense(@RequestBody LicenseResponse request) {
+        LicenseResponse saved = licenseApiService.saveValidatedLicense(request);
+        return ResponseEntity.ok(saved);
+    }
 
     @PostMapping("/update")
     public ResponseEntity<LicenseResponse> updateLicense(@RequestBody LicenseResponse updatedLicense) {

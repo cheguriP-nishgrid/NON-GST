@@ -13,7 +13,6 @@
       stylesheets="@dashboard.css"
       styleClass="dashboard-root">
 
-    <!-- FINANCIAL YEAR SELECTOR -->
     <HBox alignment="CENTER_LEFT" spacing="10" styleClass="section-container">
         <padding>
             <Insets top="10" right="15" bottom="10" left="15"/>
@@ -23,13 +22,11 @@
         <Label fx:id="financialYearStatus" text="" styleClass="status-label"/>
     </HBox>
 
-    <!-- TODAY DETAILS TABLES ROW -->
     <HBox alignment="CENTER" spacing="20" styleClass="section-container">
         <padding>
             <Insets top="15" right="15" bottom="15" left="15"/>
         </padding>
 
-        <!-- Today Sales -->
         <VBox spacing="8" alignment="TOP_CENTER">
             <Label styleClass="section-title" text="Today Sales Details"/>
             <TableView fx:id="todaySalesTable" prefWidth="250" prefHeight="180" minHeight="180">
@@ -40,39 +37,13 @@
                 </columns>
             </TableView>
         </VBox>
-
-        <!-- Today Purchase -->
-        <VBox spacing="8" alignment="TOP_CENTER">
-            <Label styleClass="section-title" text="Today Purchase Details"/>
-            <TableView fx:id="todayPurchaseTable" prefWidth="250" prefHeight="180" minHeight="180">
-                <placeholder><Label text="No data to display"/></placeholder>
-                <columns>
-                    <TableColumn fx:id="purchaseDateCol" text="Date" prefWidth="125"/>
-                    <TableColumn fx:id="purchaseTotalCol" text="Total Amount" prefWidth="125"/>
-                </columns>
-            </TableView>
-        </VBox>
-
-        <!-- Today Expense -->
-        <VBox spacing="8" alignment="TOP_CENTER">
-            <Label styleClass="section-title" text="Today Expense Details"/>
-            <TableView fx:id="todayExpenseTable" prefWidth="250" prefHeight="180" minHeight="180">
-                <placeholder><Label text="No data to display"/></placeholder>
-                <columns>
-                    <TableColumn fx:id="expenseDateCol" text="Date" prefWidth="125"/>
-                    <TableColumn fx:id="expenseTotalCol" text="Total Amount" prefWidth="125"/>
-                </columns>
-            </TableView>
-        </VBox>
     </HBox>
 
-    <!-- MONTHLY & YEARLY PROFIT -->
     <HBox alignment="CENTER" spacing="20" styleClass="section-container">
         <padding>
             <Insets top="15" right="15" bottom="15" left="15"/>
         </padding>
 
-        <!-- Monthly Profit -->
         <VBox spacing="8" alignment="TOP_CENTER">
             <Label styleClass="section-title" text="Monthly Profit / Loss"/>
             <TableView fx:id="monthlyProfitTable" prefWidth="400" prefHeight="180" minHeight="180">
@@ -85,7 +56,6 @@
             </TableView>
         </VBox>
 
-        <!-- Yearly Profit -->
         <VBox spacing="8" alignment="TOP_CENTER">
             <Label styleClass="section-title" text="Yearly Profit / Loss"/>
             <TableView fx:id="yearlyProfitTable" prefWidth="400" prefHeight="180" minHeight="180">
@@ -97,16 +67,4 @@
             </TableView>
         </VBox>
     </HBox>
-
-    <!-- SHORTCUT BUTTONS -->
-    <HBox alignment="CENTER" spacing="15" styleClass="button-container">
-        <padding>
-            <Insets top="15" right="15" bottom="15" left="15"/>
-        </padding>
-        <Button text="Add Sale" onAction="#handleAddSale" styleClass="action-button"/>
-        <Button text="Add Purchase" onAction="#handleAddPurchase" styleClass="action-button"/>
-        <Button text="Create Barcode" onAction="#handleCreateBarcode" styleClass="action-button"/>
-        <Button text="Employee Registration" onAction="#handleEmployeeRegistration" styleClass="action-button"/>
-    </HBox>
-
 </VBox>

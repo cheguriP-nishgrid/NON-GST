@@ -5,6 +5,7 @@ import org.nishgrid.clienterp.dto.PaymentRequestDTO;
 import org.nishgrid.clienterp.dto.SaleRequestDTO;
 import org.nishgrid.clienterp.dto.SaleUpdateDTO;
 import org.nishgrid.clienterp.dto.SalesListResponse;
+import org.nishgrid.clienterp.exception.ResourceNotFoundException;
 import org.nishgrid.clienterp.model.SalesInvoice;
 import org.nishgrid.clienterp.repository.SalesInvoiceRepository;
 import org.nishgrid.clienterp.service.SaleService;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -45,16 +48,21 @@ public class SaleController {
     @GetMapping
     public SalesListResponse getSales(
             @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
-        return saleService.getSalesByDateRange(startDate, endDate);
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(value = "status", required = false, defaultValue = "PAID,Partially Returned") String status) {
+        List<String> statuses = Arrays.asList(status.split(","));
+        return saleService.getSalesAuditData(startDate, endDate, statuses);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<SalesInvoice> getInvoiceById(@PathVariable("id") Long id) {
-        return salesInvoiceRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        try {
+            return ResponseEntity.ok(saleService.getInvoiceById(id));
+        } catch (ResourceNotFoundException e) {
+            return ResponseEntity.notFound().build();
+        }
     }
+
     @PutMapping("/{id}")
     public ResponseEntity<SalesInvoice> updateSale(
             @PathVariable("id") Long id,
@@ -69,24 +77,14 @@ public class SaleController {
         }
     }
 
-//    @PutMapping("/{id}")
-//    public ResponseEntity<SalesInvoice> updateSale(
-//            @PathVariable("id") Long id,
-//            @RequestBody SaleUpdateDTO updateDto) {
-//        try {
-//            SalesInvoice updatedInvoice = saleService.updateSale(id, updateDto);
-//            return ResponseEntity.ok(updatedInvoice);
-//        } catch (RuntimeException e) {
-//            return ResponseEntity.notFound().build();
-//        }
-//    }
-
     @GetMapping("/download")
     public ResponseEntity<byte[]> downloadSalesData(
             @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) throws IOException {
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(value = "status", required = false, defaultValue = "PAID,Partially Returned") String status) throws IOException {
 
-        byte[] excelData = saleService.exportSalesToExcel(startDate, endDate);
+        List<String> statuses = Arrays.asList(status.split(","));
+        byte[] excelData = saleService.exportSalesToExcel(startDate, endDate, statuses);
         String filename = "sales_data_" + startDate + "_to_" + endDate + ".xlsx";
 
         return ResponseEntity.ok()

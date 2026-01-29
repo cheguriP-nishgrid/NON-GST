@@ -1,37 +1,19 @@
 package org.nishgrid.clienterp.service;
 
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 
-@Data
+@Getter
 @AllArgsConstructor
 public class LoginResult {
-    private boolean success;
-    private String role;
-    private String message;
+    private final boolean success;
+    private final String role;
+    private final String message;
 
-    public boolean isSuccess() {
-        return success;
-    }
+    private final String jwtToken;
+    private final Integer clientId;
 
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+    public LoginResult(boolean success, String role, String message) {
+        this(success, role, message, null, null);
     }
 }
-

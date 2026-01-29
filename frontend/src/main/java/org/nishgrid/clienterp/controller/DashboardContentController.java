@@ -1,12 +1,12 @@
 package org.nishgrid.clienterp.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
@@ -15,7 +15,10 @@ import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import org.nishgrid.clienterp.model.SalesSummaryReport;
 import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
+
 import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -27,8 +30,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
 
 public class DashboardContentController {
@@ -51,12 +55,24 @@ public class DashboardContentController {
     private final String BASE_URL = ApiService.getBaseUrl()+ "/reports";
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ApiService apiService = new ApiService();
 
     @FXML
     public void initialize() {
+        if (!AuthContext.isAuthenticated()) {
+            showAuthenticationError();
+            return;
+        }
         populateFinancialYears();
         setupTableColumns();
         loadAllDashboardData();
+    }
+
+    private void showAuthenticationError() {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR, "Authentication required to load dashboard data. Please log in.");
+            alert.showAndWait();
+        });
     }
 
     private void loadAllDashboardData() {
@@ -65,7 +81,9 @@ public class DashboardContentController {
     }
 
     private void populateFinancialYears() {
-        int endYear = LocalDate.now().getMonthValue() < 4 ? LocalDate.now().getYear() - 1 : LocalDate.now().getYear();
+        int currentYear = LocalDate.now().getYear();
+        int endYear = LocalDate.now().getMonthValue() < 4 ? currentYear - 1 : currentYear;
+
         financialYearCombo.getItems().clear();
         for (int year = clientStartYear; year <= endYear; year++) {
             String fy = String.format("%d-%02d", year, (year + 1) % 100);
@@ -79,6 +97,7 @@ public class DashboardContentController {
 
     @FXML
     private void handleFinancialYearChange() {
+        if (!AuthContext.isAuthenticated()) return;
         updateFinancialYearStatus();
         loadFinancialYearData();
     }
@@ -96,11 +115,21 @@ public class DashboardContentController {
         formatCurrencyColumn(salesTotalCol);
 
         monthlyFromCol.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().getReportDate()));
-        monthlyToCol.setCellValueFactory(cell -> new SimpleObjectProperty<>(YearMonth.from(cell.getValue().getReportDate()).atEndOfMonth()));
+        monthlyToCol.setCellValueFactory(cell -> Optional.ofNullable(cell.getValue().getReportDate())
+                .map(YearMonth::from)
+                .map(YearMonth::atEndOfMonth)
+                .map(SimpleObjectProperty::new)
+                .orElseGet(SimpleObjectProperty::new));
+
         monthlyProfitCol.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().getTotalSales()));
         formatCurrencyColumn(monthlyProfitCol);
 
-        yearlyYearCol.setCellValueFactory(cell -> new SimpleStringProperty(financialYearCombo.getValue()));
+        yearlyYearCol.setCellValueFactory(cell -> Optional.ofNullable(cell.getValue().getReportDate())
+                .map(LocalDate::getYear)
+                .map(year -> String.format("%d-%02d", year, (year + 1) % 100))
+                .map(SimpleStringProperty::new)
+                .orElseGet(SimpleStringProperty::new));
+
         yearlyProfitCol.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().getTotalSales()));
         formatCurrencyColumn(yearlyProfitCol);
     }
@@ -112,21 +141,19 @@ public class DashboardContentController {
                 super.updateItem(item, empty);
                 if (item == null || empty) {
                     setText(null);
-                } else {
+                } else if (item instanceof BigDecimal) {
                     setText(String.format("%,.2f", (BigDecimal) item));
+                } else {
+                    setText(item.toString());
                 }
             }
         });
     }
 
     private void loadTodayReport() {
-        generateReportAsync("DAILY", LocalDate.now(), null)
-                .thenAccept(report -> Platform.runLater(() -> {
-                    if (report != null) {
-                        todaySalesTable.setItems(FXCollections.observableArrayList(report));
-                    } else {
-                        todaySalesTable.setItems(FXCollections.emptyObservableList());
-                    }
+        generateReportListAsync("DAILY", LocalDate.now(), LocalDate.now())
+                .thenAccept(reportList -> Platform.runLater(() -> {
+                    todaySalesTable.setItems(FXCollections.observableArrayList(reportList));
                 })).exceptionally(ex -> handleApiError("Today's Sales", ex));
     }
 
@@ -140,64 +167,85 @@ public class DashboardContentController {
     }
 
     private void loadMonthlyBreakdown(int startYear) {
-        List<CompletableFuture<SalesSummaryReport>> monthlyFutures = new ArrayList<>();
-        for (int i = 0; i < 12; i++) {
-            LocalDate monthDate = LocalDate.of(startYear, 4, 1).plusMonths(i);
-            monthlyFutures.add(generateReportAsync("MONTHLY", monthDate, null));
-        }
+        LocalDate fyStartDate = LocalDate.of(startYear, 4, 1);
+        LocalDate fyEndDate = fyStartDate.plusYears(1).minusDays(1);
 
-        CompletableFuture.allOf(monthlyFutures.toArray(new CompletableFuture[0]))
-                .thenAccept(v -> {
-                    List<SalesSummaryReport> monthlyReports = monthlyFutures.stream()
-                            .map(CompletableFuture::join)
-                            .filter(Objects::nonNull)
-                            .collect(Collectors.toList());
-                    Platform.runLater(() -> monthlyProfitTable.setItems(FXCollections.observableArrayList(monthlyReports)));
-                }).exceptionally(ex -> handleApiError("Monthly Breakdown", ex));
+        generateReportListAsync("MONTHLY_BREAKDOWN", fyStartDate, fyEndDate)
+                .thenAccept(monthlyReports -> Platform.runLater(() -> {
+                    monthlyProfitTable.setItems(FXCollections.observableArrayList(monthlyReports));
+                })).exceptionally(ex -> handleApiError("Monthly Breakdown", ex));
     }
 
     private void loadYearlySummary(int startYear) {
-        generateReportAsync("FINANCIAL_YEAR", LocalDate.of(startYear, 4, 1), null)
-                .thenAccept(report -> Platform.runLater(() -> {
-                    if (report != null) {
-                        yearlyProfitTable.setItems(FXCollections.observableArrayList(report));
-                    } else {
-                        yearlyProfitTable.setItems(FXCollections.emptyObservableList());
-                    }
+        LocalDate fyStartDate = LocalDate.of(startYear, 4, 1);
+        LocalDate fyEndDate = fyStartDate.plusYears(1).minusDays(1);
+
+        generateReportListAsync("FINANCIAL_YEAR", fyStartDate, fyEndDate)
+                .thenAccept(yearlyReports -> Platform.runLater(() -> {
+                    yearlyProfitTable.setItems(FXCollections.observableArrayList(yearlyReports));
                 })).exceptionally(ex -> handleApiError("Yearly Summary", ex));
     }
 
-    private CompletableFuture<SalesSummaryReport> generateReportAsync(String reportType, LocalDate startDate, LocalDate endDate) {
+    // Single source of truth for making authenticated API calls and deserializing a list
+    private CompletableFuture<List<SalesSummaryReport>> generateReportListAsync(String reportType, LocalDate startDate, LocalDate endDate) {
         return CompletableFuture.supplyAsync(() -> {
             try {
+                if (!AuthContext.isAuthenticated()) return new ArrayList<>();
+
                 Map<String, Object> payload = new HashMap<>();
                 payload.put("reportType", reportType);
                 payload.put("startDate", startDate.toString());
-                if (endDate != null) payload.put("endDate", endDate.toString());
+                payload.put("endDate", endDate.toString());
                 String jsonPayload = objectMapper.writeValueAsString(payload);
 
-                HttpRequest request = HttpRequest.newBuilder()
+                // CRITICAL FIX: Inject Authorization Header and perform request
+                HttpRequest request = apiService.addAuthHeader(HttpRequest.newBuilder())
                         .uri(URI.create(BASE_URL + "/generate"))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
                         .build();
 
                 HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
                 if (response.statusCode() == 200 && !response.body().isEmpty()) {
-                    return objectMapper.readValue(response.body(), SalesSummaryReport.class);
-                } else {
-                    return null;
+                    String body = response.body();
+
+                    // FIX: Handle both single object and list responses gracefully
+                    if (body.startsWith("[")) {
+                        // Backend returns a List: Deserialize directly
+                        return objectMapper.readValue(body, new TypeReference<List<SalesSummaryReport>>() {});
+                    } else if (body.startsWith("{")) {
+                        // Backend returns a single Object (expected for DAILY/FINANCIAL_YEAR): Wrap it in a list
+                        SalesSummaryReport singleReport = objectMapper.readValue(body, SalesSummaryReport.class);
+                        return List.of(singleReport);
+                    }
+                } else if (response.statusCode() == 401 || response.statusCode() == 403) {
+                    Platform.runLater(this::showAuthenticationError);
+                    return new ArrayList<>();
                 }
-            } catch (Exception e) {
+                // Log and return empty list on other non-200 status or empty body
+                return new ArrayList<>();
+            } catch (IOException e) {
+                // Catch MismatchedInputException and all IO/Jackson errors
                 e.printStackTrace();
-                return null;
+                // Return empty list to prevent NullPointerException in UI thread
+                return new ArrayList<>();
+            } catch (Exception e) {
+                // Catch other exceptions (e.g., network timeout)
+                e.printStackTrace();
+                return new ArrayList<>();
             }
-        });
+        }, Executors.newCachedThreadPool());
+    }
+
+    // Kept for compatibility with previous calls, now delegates to List fetch
+    private CompletableFuture<List<SalesSummaryReport>> generateReportAsync(String reportType, LocalDate startDate, LocalDate endDate) {
+        return generateReportListAsync(reportType, startDate, endDate);
     }
 
     private Void handleApiError(String context, Throwable ex) {
-        System.err.println("Failed to load data for: " + context);
-        ex.printStackTrace();
+        String message = Optional.ofNullable(ex.getCause()).orElse(ex).getMessage();
+        Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Error loading " + context + ": " + message).show());
         return null;
     }
 
@@ -214,9 +262,4 @@ public class DashboardContentController {
             rootVBox.setBackground(new Background(bg));
         }
     }
-
-    @FXML private void handleAddSale() { System.out.println("Add Sale clicked"); }
-    @FXML private void handleAddPurchase() { System.out.println("Add Purchase clicked"); }
-    @FXML private void handleCreateBarcode() { System.out.println("Create Barcode clicked"); }
-    @FXML private void handleEmployeeRegistration() { System.out.println("Employee Registration clicked"); }
 }

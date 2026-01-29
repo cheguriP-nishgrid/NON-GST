@@ -4,16 +4,22 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import org.nishgrid.clienterp.model.LicenseResponse;
 
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 
 public class ConfigManager {
 
-    private static final String CONFIG_PATH = "config.json";
+    private static final Path DATA_DIR =
+            Paths.get(System.getProperty("user.home"),
+                    "AppData", "Local", "Gold_ERP_Software", "data");
+
+    private static final Path CONFIG_PATH =
+            DATA_DIR.resolve("config.json");
+
     private static ConfigManager instance;
 
     private ConfigData config = new ConfigData();
@@ -32,28 +38,36 @@ public class ConfigManager {
 
     private void load() {
         try {
-            Path path = Paths.get(CONFIG_PATH);
-            if (Files.exists(path)) {
-                String json = new String(Files.readAllBytes(path));
+            Files.createDirectories(DATA_DIR);
+
+            if (Files.exists(CONFIG_PATH)) {
+                String json = Files.readString(CONFIG_PATH);
                 ConfigData loaded = gson.fromJson(json, ConfigData.class);
                 if (loaded != null) config = loaded;
             } else {
-                save(); // create empty config.json if not exists
+                save();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void save() {
+        try {
+            Files.createDirectories(DATA_DIR);
+
+            try (Writer writer = Files.newBufferedWriter(
+                    CONFIG_PATH,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING)) {
+
+                gson.toJson(config, writer);
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
-    private void save() {
-        try (Writer writer = new FileWriter(CONFIG_PATH)) {
-            gson.toJson(config, writer);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    // -------------------- Accessors --------------------
     public boolean isSetupCompleted() {
         return config.setupCompleted;
     }
@@ -62,23 +76,22 @@ public class ConfigManager {
         return config.clientDetailsCompleted;
     }
 
-    public boolean isLicenseExpired() {
-        try {
-            return java.time.LocalDate.now().isAfter(java.time.LocalDate.parse(config.endDate));
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
     public String getSystemId() {
         return config.systemId;
     }
 
     public String getLicenseKey() {
-        return (config.licenseKey != null && !config.licenseKey.isBlank()) ? config.licenseKey : null;
+        return (config.licenseKey != null && !config.licenseKey.isBlank())
+                ? config.licenseKey
+                : null;
     }
 
-    // -------------------- Mutators --------------------
+    public String getUniqueId() {
+        return (config.uniqueId != null && !config.uniqueId.isBlank())
+                ? config.uniqueId
+                : null;
+    }
+
     public void saveClientDetails(boolean completed) {
         config.clientDetailsCompleted = completed;
         save();
@@ -89,13 +102,23 @@ public class ConfigManager {
         save();
     }
 
-    // Updated saveLicenseDetails preserving clientDetailsCompleted
-    public void saveLicenseDetails(LicenseResponse response, String systemId, boolean setupCompleted) {
-        saveLicenseDetails(response, systemId, setupCompleted, config.clientDetailsCompleted);
+    public void saveLicenseDetails(LicenseResponse response,
+                                   String systemId,
+                                   boolean setupCompleted) {
+
+        saveLicenseDetails(
+                response,
+                systemId,
+                setupCompleted,
+                response != null && response.isClientDetailsCompleted()
+        );
     }
 
-    // Overloaded: allows updating clientDetailsCompleted if needed
-    public void saveLicenseDetails(LicenseResponse response, String systemId, boolean setupCompleted, boolean clientDetailsCompleted) {
+    public void saveLicenseDetails(LicenseResponse response,
+                                   String systemId,
+                                   boolean setupCompleted,
+                                   boolean clientDetailsCompleted) {
+
         if (response == null) return;
 
         config.uniqueId = response.getUniqueId();
@@ -127,7 +150,6 @@ public class ConfigManager {
         return response;
     }
 
-    // -------------------- Inner ConfigData --------------------
     private static class ConfigData {
         private String uniqueId;
         private String licenseKey;

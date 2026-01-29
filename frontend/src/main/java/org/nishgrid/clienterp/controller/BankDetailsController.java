@@ -5,13 +5,19 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 import org.nishgrid.clienterp.dto.BankDetailsRequest;
 import org.nishgrid.clienterp.dto.BankDetailsResponse;
 import org.nishgrid.clienterp.model.BankDetails;
 import org.nishgrid.clienterp.service.ApiService;
+import org.nishgrid.clienterp.util.AuthContext;
 
 import java.io.File;
+import java.io.ByteArrayInputStream;
+import java.util.Base64;
+import java.util.concurrent.CompletableFuture;
 
 public class BankDetailsController {
 
@@ -27,6 +33,7 @@ public class BankDetailsController {
     @FXML private ComboBox<BankDetails.Status> statusComboBox;
     @FXML private Button chooseFileButton;
     @FXML private Label selectedFileLabel;
+    @FXML private ImageView qrCodeImageView;
 
     @FXML private TableView<BankDetailsResponse> bankDetailsTable;
     @FXML private TableColumn<BankDetailsResponse, String> colBankName;
@@ -59,14 +66,37 @@ public class BankDetailsController {
                 accountNumberField.setText(selection.getAccountNumber());
                 ifscCodeField.setText(selection.getIfscCode());
                 statusComboBox.setValue(selection.getStatus());
-                selectedFileLabel.setText(selection.getQrCodePath() != null ? selection.getQrCodePath() : "No file selected");
-                selectedFile = null; // Reset file selection on edit
+
+                if (selection.getQrCodeData() != null) {
+                    try {
+                        byte[] qrCodeBytes = Base64.getDecoder().decode(selection.getQrCodeData());
+                        Image image = new Image(new ByteArrayInputStream(qrCodeBytes));
+                        qrCodeImageView.setImage(image);
+                        selectedFileLabel.setText("QR Code available");
+                    } catch (IllegalArgumentException e) {
+                        qrCodeImageView.setImage(null);
+                        selectedFileLabel.setText("Invalid QR Code data");
+                    }
+                } else {
+                    qrCodeImageView.setImage(null);
+                    selectedFileLabel.setText("No QR Code available");
+                }
+
+                selectedFile = null;
             }
         });
     }
 
     private void loadInitialData() {
-        apiService.getAllBankDetails().thenAccept(data -> Platform.runLater(() -> bankDetailsTable.setItems(FXCollections.observableArrayList(data))));
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to load bank details.").show();
+            return;
+        }
+        apiService.getAllBankDetails().thenAccept(data -> Platform.runLater(() -> bankDetailsTable.setItems(FXCollections.observableArrayList(data))))
+                .exceptionally(e -> {
+                    Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Failed to load bank details: " + e.getMessage()).show());
+                    return null;
+                });
     }
 
     @FXML
@@ -77,11 +107,19 @@ public class BankDetailsController {
         selectedFile = fileChooser.showOpenDialog(chooseFileButton.getScene().getWindow());
         if (selectedFile != null) {
             selectedFileLabel.setText(selectedFile.getName());
+            qrCodeImageView.setImage(new Image(selectedFile.toURI().toString()));
+        } else {
+            qrCodeImageView.setImage(null);
+            selectedFileLabel.setText("No file selected");
         }
     }
 
     @FXML
     private void handleSave() {
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to save.").show();
+            return;
+        }
         BankDetailsRequest request = new BankDetailsRequest();
         request.setAccountName(accountNameField.getText());
         request.setBankName(bankNameField.getText());
@@ -90,15 +128,29 @@ public class BankDetailsController {
         request.setIfscCode(ifscCodeField.getText());
         request.setStatus(statusComboBox.getValue());
 
+        CompletableFuture<BankDetailsResponse> saveFuture;
         if (selectedBankDetails == null) {
-            apiService.createBankDetails(request, selectedFile).thenRun(() -> Platform.runLater(this::refreshData));
+            saveFuture = apiService.createBankDetails(request, selectedFile);
         } else {
-            apiService.updateBankDetails(selectedBankDetails.getBankId(), request, selectedFile).thenRun(() -> Platform.runLater(this::refreshData));
+            saveFuture = apiService.updateBankDetails(selectedBankDetails.getBankId(), request, selectedFile);
         }
+
+        saveFuture.thenRun(() -> Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.INFORMATION, "Bank details saved successfully.").show();
+                    this.refreshData();
+                }))
+                .exceptionally(e -> {
+                    Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Failed to save bank details: " + e.getMessage()).show());
+                    return null;
+                });
     }
 
     @FXML
     private void handleDelete() {
+        if (!AuthContext.isAuthenticated()) {
+            new Alert(Alert.AlertType.ERROR, "Authentication required to delete.").show();
+            return;
+        }
         if (selectedBankDetails == null) {
             new Alert(Alert.AlertType.ERROR, "Please select an account to delete.").show();
             return;
@@ -106,7 +158,11 @@ public class BankDetailsController {
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION, "Delete this bank account record?");
         confirmation.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
-                apiService.deleteBankDetails(selectedBankDetails.getBankId()).thenRun(() -> Platform.runLater(this::refreshData));
+                apiService.deleteBankDetails(selectedBankDetails.getBankId()).thenRun(() -> Platform.runLater(this::refreshData))
+                        .exceptionally(e -> {
+                            Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Failed to delete bank details: " + e.getMessage()).show());
+                            return null;
+                        });
             }
         });
     }
@@ -123,6 +179,7 @@ public class BankDetailsController {
         ifscCodeField.clear();
         statusComboBox.getSelectionModel().clearSelection();
         selectedFileLabel.setText("No file selected");
+        qrCodeImageView.setImage(null);
     }
 
     private void refreshData() {

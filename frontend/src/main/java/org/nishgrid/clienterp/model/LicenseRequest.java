@@ -1,8 +1,17 @@
 package org.nishgrid.clienterp.model;
-
 public class LicenseRequest {
     private String licenseKey;
     private String systemId;
+    // getters and setters
+    private Integer clientId;
+
+    public Integer getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(Integer clientId) {
+        this.clientId = clientId;
+    }
 
     public String getLicenseKey() {
         return licenseKey;
@@ -20,3 +29,4 @@ public class LicenseRequest {
         this.systemId = systemId;
     }
 }
+

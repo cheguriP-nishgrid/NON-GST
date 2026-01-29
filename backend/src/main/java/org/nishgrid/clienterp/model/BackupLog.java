@@ -17,14 +17,17 @@ public class BackupLog {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long logId;
 
+    @Column(nullable = false)
+    private Integer clientId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ActionType actionType;
 
     private String fileName;
-    private Long fileSize; // in bytes
+    private Long fileSize;
 
-    private String performedBy; // For simplicity, using String. Can be linked to a User entity later.
+    private String performedBy;
 
     @CreationTimestamp
     @Column(updatable = false)

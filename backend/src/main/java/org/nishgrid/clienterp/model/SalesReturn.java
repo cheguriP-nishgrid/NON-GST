@@ -13,6 +13,9 @@ public class SalesReturn {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long returnId;
 
+    @Column(nullable = false)
+    private Integer clientId;
+
     private LocalDate returnDate;
 
     @Column(columnDefinition = "TEXT")
@@ -20,7 +23,7 @@ public class SalesReturn {
 
     private Integer quantity;
 
-    @Column(precision = 15, scale = 2) // ensures proper decimal storage
+    @Column(precision = 15, scale = 2)
     private BigDecimal returnAmount;
 
     private String refundMode;
@@ -36,6 +39,9 @@ public class SalesReturn {
 
     public Long getReturnId() { return returnId; }
     public void setReturnId(Long returnId) { this.returnId = returnId; }
+
+    public Integer getClientId() { return clientId; }
+    public void setClientId(Integer clientId) { this.clientId = clientId; }
 
     public LocalDate getReturnDate() { return returnDate; }
     public void setReturnDate(LocalDate returnDate) { this.returnDate = returnDate; }

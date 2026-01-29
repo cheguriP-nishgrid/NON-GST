@@ -33,8 +33,9 @@ public class LoginController {
             return ResponseEntity.ok(Map.of(
                     "status", "SUCCESS",
                     "role", result.getRole(),
-                    "message", result.getMessage()
-
+                    "message", result.getMessage(),
+                    "token", result.getJwtToken(),
+                    "clientId", result.getClientId()
             ));
         } else {
             return ResponseEntity.badRequest().body(Map.of(

@@ -1,11 +1,20 @@
 package org.nishgrid.clienterp.dto;
 
+import java.math.BigDecimal;
+
 public class SalesItemSelectionDTO {
     private Long id;
     private String name;
-    private int quantityRemaining; // NEW FIELD
+    private int quantityRemaining;
+    private BigDecimal unitPrice; // Add this field
 
-    // getters and setters
+    public SalesItemSelectionDTO() {}
+
+    public SalesItemSelectionDTO(Long id, String name) {
+        this.id = id;
+        this.name = name;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -14,4 +23,8 @@ public class SalesItemSelectionDTO {
 
     public int getQuantityRemaining() { return quantityRemaining; }
     public void setQuantityRemaining(int quantityRemaining) { this.quantityRemaining = quantityRemaining; }
+
+    // Add getter and setter for the new field
+    public BigDecimal getUnitPrice() { return unitPrice; }
+    public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
 }

@@ -38,17 +38,15 @@ public class SalesInvoice {
     private LocalDate createdAt;
     private String salesType;
     private BigDecimal paidAmount = BigDecimal.ZERO;
-    private BigDecimal balanceAmount = BigDecimal.ZERO;
     private String createdBy;
-    private BigDecimal dueAmount; // ✅ NEW: To track remaining balance
+    private BigDecimal dueAmount = BigDecimal.ZERO;
+    private BigDecimal oldGoldValue = BigDecimal.ZERO;
+
+    @Column(name = "client_id", nullable = false)
+    private Integer clientId;
 
     @OneToMany(mappedBy = "salesInvoice", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PaymentTransaction> paymentTransactions = new ArrayList<>(); // ✅ NEW: For history
-
-    public void addPaymentTransaction(PaymentTransaction transaction) {
-        paymentTransactions.add(transaction);
-        transaction.setSalesInvoice(this);
-    }
+    private List<PaymentTransaction> paymentTransactions = new ArrayList<>();
 
     @ManyToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "customer_id")
@@ -58,12 +56,13 @@ public class SalesInvoice {
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SalesItem> salesItems = new ArrayList<>();
 
+    public void addPaymentTransaction(PaymentTransaction transaction) {
+        paymentTransactions.add(transaction);
+        transaction.setSalesInvoice(this);
+    }
 
     public void addSalesItem(SalesItem item) {
         salesItems.add(item);
         item.setInvoice(this);
-    }
-
-    public void setPaymentStatus(String paymentStatus) {
     }
 }

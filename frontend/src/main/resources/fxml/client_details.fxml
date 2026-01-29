@@ -26,7 +26,6 @@
                                 <ColumnConstraints minWidth="400" hgrow="ALWAYS"/>
                             </columnConstraints>
 
-                            <!-- License Info -->
                             <Label text="License Key:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
                             <TextField fx:id="licenseKeyField" editable="false" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
@@ -36,7 +35,6 @@
                             <Label text="End Date:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
                             <TextField fx:id="endDateField" editable="false" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
-                            <!-- Client Info -->
                             <Label text="Unique ID:" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
                             <TextField fx:id="idField" promptText="Unique ID" editable="false" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
@@ -55,7 +53,6 @@
                             <Label text="Mobile Number:" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
                             <TextField fx:id="mobileField" promptText="Mobile Number" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
 
-                            <!-- Logo Upload -->
                             <Label text="Logo:" GridPane.rowIndex="9" GridPane.columnIndex="0"/>
                             <HBox spacing="10" GridPane.rowIndex="9" GridPane.columnIndex="1">
                                 <Button text="Choose File" onAction="#handleChooseLogo"/>
@@ -81,9 +78,9 @@
 
                             <Label text="City:" GridPane.rowIndex="16" GridPane.columnIndex="0"/>
                             <TextField fx:id="cityField" promptText="City" editable="false" GridPane.rowIndex="16" GridPane.columnIndex="1"/>
+
                             <Label text="Admin Password:" GridPane.rowIndex="17" GridPane.columnIndex="0"/>
                             <PasswordField fx:id="adminPasswordField" promptText="Admin Password" GridPane.rowIndex="17" GridPane.columnIndex="1"/>
-
                         </GridPane>
 
                         <HBox spacing="15" alignment="CENTER">

@@ -18,9 +18,11 @@ public class BackupLogService {
                           Long fileSize,
                           String performedBy,
                           BackupLog.Status status,
-                          String remarks) {
+                          String remarks,
+                          Integer clientId) {
 
         BackupLog log = new BackupLog();
+        log.setClientId(clientId);
         log.setActionType(actionType);
         log.setFileName(fileName);
         log.setFileSize(fileSize);

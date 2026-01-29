@@ -1,80 +1,43 @@
 package org.nishgrid.clienterp.dto;
 
+import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+@Data
 public class SaleUpdateDTO {
     private LocalDate invoiceDate;
     private String paymentMode;
     private String remarks;
     private String status;
     private BigDecimal paidAmount;
-    private List<SaleItemDTO> items;
-    private BigDecimal discount;
+    private BigDecimal discountAmount;
+    private BigDecimal discountPercent;
     private BigDecimal gstPercent;
     private String customerState;
+    private BigDecimal oldGoldValue;
+    private List<SaleItemDTO> items;
 
-    public LocalDate getInvoiceDate() {
-        return invoiceDate;
-    }
-    public void setInvoiceDate(LocalDate invoiceDate) {
-        this.invoiceDate = invoiceDate;
-    }
-
-    public String getPaymentMode() {
-        return paymentMode;
-    }
-    public void setPaymentMode(String paymentMode) {
-        this.paymentMode = paymentMode;
+    public BigDecimal getOldGoldValue() {
+        return oldGoldValue;
     }
 
-    public String getRemarks() {
-        return remarks;
-    }
-    public void setRemarks(String remarks) {
-        this.remarks = remarks;
+    public void setOldGoldValue(BigDecimal oldGoldValue) {
+        this.oldGoldValue = oldGoldValue;
     }
 
-    public String getStatus() {
-        return status;
-    }
-    public void setStatus(String status) {
-        this.status = status;
-    }
-
-    public BigDecimal getPaidAmount() {
-        return paidAmount;
-    }
-    public void setPaidAmount(BigDecimal paidAmount) {
-        this.paidAmount = paidAmount;
-    }
-
-    public List<SaleItemDTO> getItems() {
-        return items;
-    }
-    public void setItems(List<SaleItemDTO> items) {
-        this.items = items;
-    }
-
-    public BigDecimal getDiscount() {
-        return discount;
-    }
-    public void setDiscount(BigDecimal discount) {
-        this.discount = discount;
-    }
-
-    public BigDecimal getGstPercent() {
-        return gstPercent;
-    }
-    public void setGstPercent(BigDecimal gstPercent) {
-        this.gstPercent = gstPercent;
-    }
-
-    public String getCustomerState() {
-        return customerState;
-    }
-    public void setCustomerState(String customerState) {
-        this.customerState = customerState;
+    @Data
+    public static class SaleItemDTO {
+        private String itemName;
+        private String hsnCode;
+        private String purity;
+        private double grossWeight;
+        private double netWeight;
+        private BigDecimal ratePerGram;
+        private BigDecimal makingCharge;
+        private BigDecimal makingChargeAmount;
+        private BigDecimal diamondCarat;
+        private BigDecimal diamondRate;
     }
 }

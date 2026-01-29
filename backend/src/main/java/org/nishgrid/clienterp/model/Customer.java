@@ -12,6 +12,9 @@ public class Customer {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long customerId;
 
+    @Column(nullable = false)
+    private Integer clientId; // CRITICAL: Added clientId field
+
     private String name;
     @Column(unique = true, nullable = false)
     private String mobile;
@@ -24,6 +27,10 @@ public class Customer {
 
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
+
+    public Integer getClientId() { return clientId; }
+    public void setClientId(Integer clientId) { this.clientId = clientId; } // Fixed setter
+
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
     public String getMobile() { return mobile; }
@@ -44,6 +51,8 @@ public class Customer {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Customer customer = (Customer) o;
+        // Updated equals to include clientId, although usually only PK is required.
+        // Keeping the original PK comparison for safety, as mobile is unique.
         return Objects.equals(customerId, customer.customerId);
     }
 

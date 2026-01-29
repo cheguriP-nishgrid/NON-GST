@@ -2,6 +2,7 @@ package org.nishgrid.clienterp.controller;
 
 import org.nishgrid.clienterp.model.BackupLog;
 import org.nishgrid.clienterp.repository.BackupLogRepository;
+import org.nishgrid.clienterp.security.AuthContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +20,7 @@ public class BackupLogController {
 
     @GetMapping
     public List<BackupLog> getAllLogs() {
-
-        return backupLogRepository.findAll(Sort.by(Sort.Direction.DESC, "performedAt"));
+        Integer clientId = AuthContext.getCurrentClientId();
+        return backupLogRepository.findAllByClientId(clientId, Sort.by(Sort.Direction.DESC, "performedAt"));
     }
 }
