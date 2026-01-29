@@ -3,6 +3,8 @@ target/
 *.jar
 *.war
 *.ear
+.idea/
+*.iml
 
 # IntelliJ / IDEA
 .idea/
@@ -20,3 +22,10 @@ runtime/
 
 # Logs
 *.log
+cat <<EOF > .gitignore
+target/
+out/
+lib/
+runtime/
+*.jar
+EOF
