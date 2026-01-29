@@ -1,0 +1,19 @@
+# Maven / Gradle
+target/
+*.jar
+*.war
+*.ear
+
+# IntelliJ / IDE
+.idea/
+*.iml
+out/
+
+# Node
+node_modules/
+dist/
+build/
+
+# Logs & env
+*.log
+.env
